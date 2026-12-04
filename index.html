@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>IML Save Editor</title>
+<style>
+:root{--bg:#0a120e;--card:#111d17;--bd:#213629;--tx:#eaf3ee;--mut:#7f9a8c;--ac:#c6ff3d;--ac2:#1fd17a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Trebuchet MS","Segoe UI",system-ui,sans-serif;padding:0 12px 96px}
+.hero{margin:0 -12px 8px;padding:12px 16px 10px;background:repeating-linear-gradient(90deg,#0f2a1c 0 38px,#0c2317 38px 76px);border-bottom:2px solid var(--ac);position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;right:-40px;top:-40px;width:150px;height:150px;border:2px solid #2a5a3f;border-radius:50%;opacity:.6}
+.hero small{letter-spacing:.18em;text-transform:uppercase;font-size:11px;color:var(--ac)}
+.hero h1{margin:2px 0 8px;font-size:20px;font-weight:800;letter-spacing:-.01em;position:relative;z-index:1}
+.chips{display:flex;gap:8px;flex-wrap:wrap;position:relative;z-index:1}
+.chip{background:#0a120ecc;border:1px solid var(--bd);border-radius:20px;padding:5px 12px;font-size:13px}
+.chip b{color:var(--ac)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:4px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font-size:16px;font-weight:600}
+input:focus,select:focus{outline:0;border-color:var(--ac);box-shadow:0 0 0 3px #c6ff3d33}
+button{background:var(--ac);color:#0a120e;border:0;border-radius:10px;padding:12px 18px;font-size:15px;font-weight:800}
+button:active{transform:scale(.97)}
+#sv{width:100%;margin-top:10px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;overflow-x:auto;scrollbar-width:none;background:#0d1812f2;border-top:1px solid var(--bd);padding:6px 4px calc(6px + env(safe-area-inset-bottom,0px));backdrop-filter:blur(8px)}
+.tabs button{flex:0 0 66px;background:none;color:var(--mut);padding:6px 0;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:700}
+.tabs button i{font-style:normal;font-size:19px;filter:grayscale(1) opacity(.7)}
+.tabs button.on{color:var(--ac);background:#1b3326}.tabs button.on i{filter:none}
+#st{color:var(--ac2);margin:10px 0 0;font-size:13px}
+.note{color:var(--mut);font-size:12px;margin-top:10px;grid-column:1/3}
+h3{margin:0 0 12px;font-size:14px;letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+h3:before{content:"";width:4px;height:16px;border-radius:2px;background:var(--ac)}
+.pc{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.ovr{flex:none;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#e6ff8f,var(--ac) 60%,#8fcf1d);color:#0a120e;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;box-shadow:0 0 18px #c6ff3d55}
+.pc div{min-width:0}.pc b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pc span{color:var(--mut);font-size:12px}
+.pos{background:var(--ac);color:#0a120e;text-decoration:none;font-weight:800;border-radius:6px;padding:1px 7px;margin-right:4px}.flt{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px}.flt button{background:#0a120e;color:var(--mut);border:1px solid var(--bd);padding:6px 12px;font-size:13px;white-space:nowrap}.flt button.on{background:var(--ac);color:#0a120e;border-color:var(--ac)}.av{flex:none;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#2a5a3f,#16301f);color:var(--ac);font-weight:800;border:2px solid var(--bd)}.av img{width:100%;height:100%;object-fit:cover}.pc .av{color:var(--ac)}
+.pc .ovr{margin-left:auto;width:44px;height:44px;font-size:18px}
+.cr{flex:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;border-radius:18% 18% 50% 50%;color:#fff;font-weight:800;overflow:hidden;border:1px solid #ffffff33}.cr i{font-style:normal}.cr.lg{background:none!important;border:0;border-radius:0}.cr.lg i{display:none}.cr img{width:100%;height:100%;object-fit:contain}.plst{max-height:300px;overflow-y:auto;border:1px solid var(--bd);border-radius:10px;margin-top:8px}
+.pr{display:flex;align-items:center;gap:10px;padding:8px 10px;border-bottom:1px solid var(--bd)}.pr.on{background:#1b3326}
+.pr div{flex:1;min-width:0}.pr b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pr span.s{color:var(--mut);font-size:12px}.pr em{font-style:normal;font-weight:800;color:var(--ac)}
+.bt{display:block;text-align:center;border:1px solid var(--bd);color:var(--ac);padding:10px;border-radius:10px;font-size:13px;font-weight:800;margin:0;text-transform:none;letter-spacing:0;background:#0a120e}
+.stk{position:sticky;top:0;z-index:8;background:var(--card);box-shadow:0 8px 14px #000a;margin-top:0}
+.nav{display:flex;gap:8px;align-items:center;margin-top:8px}.nav button{flex:1;padding:9px 6px;font-size:13px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)}.nav span{flex:none;color:var(--mut);font-size:12px;min-width:56px;text-align:center}
+details.sec{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px 14px;margin:10px 0}
+details.sec>summary{cursor:pointer;padding:12px 0;font-weight:800;font-size:14px;color:var(--tx);list-style:none}
+details.sec>summary::-webkit-details-marker{display:none}
+details.sec>summary:after{content:"▾";float:right;color:var(--mut)}
+details.sec[open]>summary:after{content:"▴"}
+details.sec[open]{padding-bottom:12px}
+.plst{max-height:46vh;overflow-y:auto}
+</style></head><body>
+<div class="hero"><small>IML Save Editor</small><h1 id="hn">Editor Manajer</h1><div class="chips" id="hc"><span class="chip">Muat file untuk mulai</span></div></div>
+<div class="card"><div style="display:flex;gap:8px"><label for="f" style="flex:1;display:flex;align-items:center;justify-content:center;background:var(--ac);color:#0a120e;font-weight:800;text-align:center;padding:12px 8px;border-radius:10px;font-size:14px;margin:0;text-transform:none;letter-spacing:0">📂 Pilih file</label><button id="sv" style="flex:1;margin:0;width:auto;font-size:14px;padding:12px 8px">💾 Simpan / Unduh</button></div><input type="file" id="f" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<details style="margin-top:10px"><summary style="cursor:pointer;color:var(--mut);font-size:13px">Opsi simpan lain, bagikan &amp; mode APK</summary>
+<div style="display:grid;gap:8px;margin-top:10px">
+<button id="sh" style="width:100%;background:#0a120e;color:var(--ac);border:1px solid var(--bd)">📤 Bagikan file (cadangan jika unduhan gagal)</button>
+<div style="color:var(--mut);font-size:12px">Jika file hasil dari Simpan / Unduh rusak di aplikasi APK, coba cara di bawah ini satu per satu, lalu ukur hasilnya dengan Cek file hasil.</div>
+<button id="sd" style="width:100%;background:#0a120e;color:var(--ac);border:1px solid var(--bd)">💾 Simpan cara 2 (data-URI)</button>
+<button id="sj" style="width:100%;background:#0a120e;color:var(--ac);border:1px solid var(--bd)">📄 Simpan tanpa kompresi (JSON teks)</button>
+<button id="sb" style="width:100%;background:#0a120e;color:var(--ac);border:1px solid var(--bd)">🔤 Simpan sebagai teks Base64 (paling aman di APK)</button>
+<div style="color:var(--mut);font-size:12px">Teks Base64 tidak rusak oleh aplikasi APK. Lalu buka editor ini di <b>Chrome</b> dan pakai tombol di bawah untuk mengubahnya kembali menjadi file save asli.</div>
+<label for="cv" style="display:block;text-align:center;border:1px solid var(--bd);color:var(--ac);padding:12px;border-radius:10px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:800">♻️ Ubah teks Base64 jadi file save (di Chrome)</label><input type="file" id="cv" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+<label for="ck" style="display:block;text-align:center;border:1px solid var(--bd);color:var(--ac);padding:12px;border-radius:10px;margin:0;text-transform:none;letter-spacing:0;font-size:15px;font-weight:800">🔎 Cek file hasil</label><input type="file" id="ck" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
+</div></details><div id="st">Pilih file .imlsave</div></div>
+<button id="fab" onclick="document.getElementById('sv').click()" title="Simpan / Unduh" style="position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:10;width:46px;height:46px;border-radius:50%;padding:0;font-size:20px;opacity:.92;box-shadow:0 4px 16px #000c">💾</button>
+<div class="tabs" id="tabs"></div><div id="main"></div>
+<script>
+window.onerror=(m)=>{const e=document.getElementById('st');if(e)e.textContent='Error: '+m};
+const $=id=>document.getElementById(id);
+let lastName='',lastBlob=null,draft=null,draftSrc=-1,dm={},mkt=[],mktName='',sq,D,fin,coach,growth,players=[],pi=0,tab='Rating',gz=true,fname='save.imlsave';
+const rev=(k,v,c)=>(typeof v==='number'&&c&&JSON.rawJSON&&((!Number.isSafeInteger(v)&&/^-?\d+$/.test(c.source))||/^-?\d+\.0+$/.test(c.source)))?JSON.rawJSON(c.source):v;
+const P=s=>JSON.parse(s,rev);
+async function pipe(buf,Stream,fmt){return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new Stream(fmt))).arrayBuffer())}
+$('f').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const b=new Uint8Array(await file.arrayBuffer());
+    gz=b[0]===0x1f&&b[1]===0x8b;
+    const raw=gz?await pipe(b,DecompressionStream,'gzip'):b;
+    D=P(new TextDecoder().decode(raw));
+    if(!JSON.rawJSON)alert('Browser lama: ID angka besar bisa rusak. Pakai Chrome terbaru.');
+    fname=file.name.replace(/\.txt$/,'').replace(/\.imlsave$/,'')+'_edit.imlsave';
+    fin=P(D.meta.iml_finance_v1||'{}');coach=P(D.meta.iml_coach_v1||'{}');growth=P(D.meta.iml_growth_v1||'{"pot":{}}');
+    growth.pot=growth.pot||{};
+    try{const sv=P(D.meta.iml_names_v1||'{}');if(sv.nm)Object.keys(sv.nm).forEach(k=>{if(!NM[k])NM[k]=sv.nm[k]});if(sv.ph)Object.keys(sv.ph).forEach(k=>{if(!PH[k])PH[k]=sv.ph[k]});saveNM();savePH()}catch(e){}
+    try{const so=P(D.meta.iml_origin_v1||'{}');[['nat',NAT],['club',CLB]].forEach(([t,M])=>{if(so[t])Object.keys(so[t]).forEach(k=>{if(!M[k])M[k]=so[t][k]})});saveOR()}catch(e){}
+    fN='';fC='';
+    players=D.tables.gameplayers.rows.map(r=>({r,p:P(r[2])}));sq=P(D.tables.squads.rows[0][1]);players.forEach(x=>base.set(x.p,snap(x.p)));
+    pi=0;$('st').textContent='Dimuat: '+(D.summary&&D.summary.team_name||'')+' · musim '+(D.schema)+' · '+players.length+' pemain';
+    draw();
+  }catch(err){$('st').textContent='Gagal baca: '+err.message}
+};
+async function buildOut(plain){
+  D.meta.iml_finance_v1=JSON.stringify(fin);D.meta.iml_coach_v1=JSON.stringify(coach);D.meta.iml_growth_v1=JSON.stringify(growth);
+  {const ids=new Set(players.map(x=>pid(x.p))),nm={},ph={};ids.forEach(i=>{if(NM[i])nm[i]=NM[i];if(PH[i]&&!/^data:/.test(PH[i]))ph[i]=PH[i]});D.meta.iml_names_v1=JSON.stringify({nm,ph});const nat={},club={};ids.forEach(i=>{if(NAT[i])nat[i]=NAT[i];if(CLB[i])club[i]=CLB[i]});D.meta.iml_origin_v1=JSON.stringify({nat,club})}
+  players.forEach(x=>x.r[2]=JSON.stringify(x.p));D.tables.gameplayers.rows=players.map(x=>x.r);D.tables.squads.rows[0][1]=JSON.stringify(sq);
+  let out=new TextEncoder().encode(JSON.stringify(D));
+  const zipped=gz&&!plain;
+  if(zipped)out=await pipe(out,CompressionStream,'gzip');
+  JSON.parse(new TextDecoder().decode(zipped?await pipe(out,DecompressionStream,'gzip'):out)); // hasil harus bisa dibuka lagi
+  return out;
+}
+async function doSave(plain,method){
+  if(!D)return alert('Muat file dulu');
+  let out;try{out=await buildOut(plain)}catch(err){return alert('Gagal membuat file: '+err.message)}
+  const name=plain?fname.replace(/\.imlsave$/,'')+'_polos.imlsave':fname;
+  lastBlob=new Blob([out],{type:'application/octet-stream'});lastName=name;
+  const a=document.createElement('a');a.download=name;let url,own=false;
+  if(method==='data')url=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(lastBlob)});
+  else{url=URL.createObjectURL(lastBlob);own=true}
+  a.href=url;document.body.appendChild(a);a.click();a.remove();if(own)setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $('st').textContent='Diunduh: '+name+' ('+out.length+' byte). Cek hasilnya dengan "Cek file hasil"; jika rusak, coba cara simpan lain.';
+}
+$('sv').onclick=()=>doSave(false,'blob');
+$('sd').onclick=()=>doSave(false,'data');
+$('sj').onclick=()=>doSave(true,'blob');
+function toB64(u8){let r='';for(let i=0;i<u8.length;i+=0x8000)r+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(r)}
+$('sb').onclick=async()=>{
+  if(!D)return alert('Muat file dulu');
+  let out;try{out=await buildOut(false)}catch(err){return alert('Gagal membuat file: '+err.message)}
+  const txt=toB64(out),name=fname+'.b64.txt';
+  const blob=new Blob([txt],{type:'text/plain'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+  $('st').textContent='Diunduh: '+name+' ('+txt.length+' karakter). Buka editor di Chrome, lalu pakai "Ubah teks Base64 jadi file save".';
+};
+$('cv').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const t=(await f.text()).replace(/\s+/g,''),bin=atob(t),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    if(!(u8[0]===0x1f&&u8[1]===0x8b)){JSON.parse(new TextDecoder().decode(u8))}
+    else JSON.parse(new TextDecoder().decode(await pipe(u8,DecompressionStream,'gzip')));
+    const name=f.name.replace(/\.txt$/,'').replace(/\.b64$/,'').replace(/\.imlsave$/,'')+'.imlsave';
+    const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');
+    a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+    $('st').textContent='✔ Diubah jadi '+name+' ('+u8.length+' byte). Cek di folder Unduhan.';
+  }catch(err){$('st').textContent='✖ Gagal mengubah: file bukan teks Base64 yang utuh ('+err.message+')'}
+  e.target.value='';
+};
+$('ck').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const b=new Uint8Array(await f.arrayBuffer());let msg;
+  if(b[0]===0x1f&&b[1]===0x8b){
+    try{JSON.parse(new TextDecoder().decode(await pipe(b,DecompressionStream,'gzip')));msg='✔ Utuh: gzip valid, '+b.length+' byte. Aman dipakai.'}
+    catch(err){msg='✖ Rusak: header gzip ada tetapi isinya tidak terbaca ('+err.message+')'}
+  }else if(b[0]===0x1f&&b[1]===0xef&&b[2]===0xbf&&b[3]===0xbd){
+    msg='✖ Rusak: byte biner diganti tanda pengganti oleh aplikasi saat menyimpan ('+b.length+' byte). Pakai cara simpan lain.';
+  }else{
+    try{JSON.parse(new TextDecoder().decode(b));msg='✔ Utuh: JSON tanpa kompresi, '+b.length+' byte. (Belum tentu bisa dibuka game.)'}
+    catch(err){msg='✖ Format tidak dikenali ('+b.length+' byte)'}
+  }
+  $('st').textContent=msg;e.target.value='';
+};
+$('sh').onclick=async()=>{
+  if(!lastBlob)return alert('Tekan "Simpan / Unduh" dulu agar file dibuat.');
+  const f=new File([lastBlob],lastName||fname,{type:'application/octet-stream'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){
+    try{await navigator.share({files:[f],title:f.name});$('st').textContent='Dibagikan: '+f.name}
+    catch(e){if(e.name!=='AbortError')alert('Gagal membagikan: '+e.message)}
+  }else alert('Aplikasi ini tidak mendukung menu Bagikan. Buka editor di Chrome lalu coba lagi.');
+};
+// field helper: o[k] (path array allowed)
+function fld(box,label,o,k,txt,cb){
+  const w=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');
+  l.textContent=label;const cv=o[k];i.value=cv===undefined?'':(cv&&typeof cv==='object'&&'rawJSON' in cv?cv.rawJSON:cv);i.inputMode=txt?'text':'decimal';
+  i.onchange=()=>{if(txt){o[k]=i.value;return}const n=Number(i.value.replace(',','.'));if(i.value!==''&&!isNaN(n)){o[k]=n;if(cb)cb()}};
+  w.append(l,i);box.append(w);return l;
+}
+function card(title){const c=document.createElement('div');c.className='card';if(title)c.innerHTML='<h3>'+title+'</h3>';const g=document.createElement('div');g.className='grid';c.append(g);$('main').append(c);return g}
+function note(t){const n=document.createElement('div');n.className='note';n.textContent=t;$('main').lastChild.append(n)}
+const POS=['GK','CB','LB','RB','DMF','CMF','LMF','RMF','AMF','LWF','RWF','SS','CF'];
+const PN=['Kiper','Bek Tengah','Bek Kiri','Bek Kanan','Gel. Bertahan','Gel. Tengah','Gel. Kiri','Gel. Kanan','Gel. Serang','Sayap Kiri','Sayap Kanan','Second Striker','Penyerang Tengah'];
+const POS_B=POS.slice(),PN_B=PN.slice();let MIR=false;try{MIR=localStorage.getItem('iml_mir')==='1'}catch(e){}
+function applyMir(){POS.splice(0,POS.length,...POS_B);PN.splice(0,PN.length,...PN_B);if(MIR)[[2,3],[6,7],[9,10]].forEach(([a,b])=>{[POS[a],POS[b]]=[POS[b],POS[a]];[PN[a],PN[b]]=[PN[b],PN[a]]})}
+applyMir();
+const findKeys=(o,re,pre='',d=0)=>{const r=[];if(!o||typeof o!=='object'||Array.isArray(o)||('rawJSON' in o))return r;for(const k of Object.keys(o)){const v=o[k],pa=pre+k;if(re.test(k)&&(typeof v!=='object'||v===null||'rawJSON' in v||Array.isArray(v)))r.push(pa);else if(v&&typeof v==='object'&&!Array.isArray(v)&&!('rawJSON' in v)&&d<2)r.push(...findKeys(v,re,pa+'.',d+1))}return r};
+const OWNFIT={0:13,1:10,2:11,3:12,6:8,7:9,10:4};
+function ownFit(q,pos){const i=OWNFIT[pos];if(i===undefined||!Array.isArray(q.parameters)||q.parameters[i]===undefined)return;q.parameters[i]=mkNum(q.parameters[i],2);const b=q._careerplan_base_parameters;if(Array.isArray(b)&&b[i]!==undefined)b[i]=mkNum(b[i],2)}
+const GR={Kiper:[0],Bek:[1,2,3],Gelandang:[4,5,6,7,8],Penyerang:[9,10,11,12]};let pf='Semua';
+const posNum=v=>{if(v==null)return NaN;if(typeof v==='object'){if('rawJSON' in v)return Number(v.rawJSON);for(const k of ['position','pos','position_id','id','value']){if(k in v)return posNum(v[k])}return NaN}if(typeof v==='string'){const t=v.trim().toUpperCase(),i=POS_B.indexOf(t);return i>=0?i:(t===''?NaN:Number(t))}return Number(v)};
+const posRaw=v=>{try{return typeof v==='object'&&v!==null?(('rawJSON' in v)?String(v.rawJSON):JSON.stringify(v)):String(v)}catch(e){return '?'}};
+const posTxt=v=>{const n=posNum(v);return Number.isInteger(n)&&POS[n]?POS[n]:('ID '+posRaw(v))};
+
+// ---- gaya main (field belum terverifikasi: dideteksi otomatis / bisa ditentukan manual)
+const STYD={0:'Tanpa gaya bermain',1:'Goal Poacher',2:'Dummy Runner',3:'Fox in the Box',4:'Prolific Winger',5:'Classic No. 10',6:'Hole Player',7:'Box-to-Box',8:'Anchor Man',10:'Penyerang Tambahan',11:'Bek Sayap Menyerang',12:'Bek Sayap Bertahan',13:'Deep-Lying Forward',14:'Creative Playmaker',15:'Build Up',18:'Roaming Flank',19:'Spesialis Umpan Silang',20:'Regista',21:'Full-back Finisher',34:'Kiper Build-up'};
+let STYN={},STYP='';try{STYN=JSON.parse(localStorage.getItem('iml_sty')||'{}')}catch(e){}try{STYP=localStorage.getItem('iml_stylepath')||''}catch(e){}
+const saveSTY=()=>{try{localStorage.setItem('iml_sty',JSON.stringify(STYN))}catch(e){}};
+const saveSTYP=()=>{try{localStorage.setItem('iml_stylepath',STYP)}catch(e){}};
+const STYB={0:'Tanpa gaya bermain',9:'The Destroyer',16:'Offensive Goalkeeper',17:'Defensive Goalkeeper',23:'Press Back',24:'Front Line Pressure',25:'Front Line Poacher',26:'Attack Outlet',27:'All-Action Defender',28:'Pass Disruptor',29:'Covering Role',30:'High-line Master',31:'Tough Marker',32:'Deep Defender',33:'Kiper Penyapu'};
+let STYPD='';try{STYPD=localStorage.getItem('iml_stylepath_def')||''}catch(e){}
+const saveSTYPD=()=>{try{localStorage.setItem('iml_stylepath_def',STYPD)}catch(e){}};
+let STYC={0:{},1:{}};try{const t=JSON.parse(localStorage.getItem('iml_stycustom')||'{}');STYC={0:t[0]||{},1:t[1]||{}}}catch(e){}
+const saveSTYC=()=>{try{localStorage.setItem('iml_stycustom',JSON.stringify(STYC))}catch(e){}};
+const styName=id=>STYN[id]||STYD[id]||STYB[id]||STYC[0][id]||STYC[1][id]||('ID '+id);
+const pathTok=p=>String(p).match(/[^.\[\]]+/g)||[];
+const getAt=(o,p)=>{let c=o;for(const k of pathTok(p)){if(c==null||typeof c!=='object')return undefined;c=c[k]}return c};
+const setAt=(o,p,v)=>{const t=pathTok(p);let c=o;for(let i=0;i<t.length-1;i++){if(c==null||typeof c!=='object')return false;c=c[t[i]]}if(c==null||typeof c!=='object')return false;c[t[t.length-1]]=v;return true};
+const findStyleKeys=(o,pre='',d=0)=>{const r=[];if(!o||typeof o!=='object'||Array.isArray(o)||('rawJSON' in o))return r;for(const k of Object.keys(o)){const v=o[k],pa=pre+k;
+  if(/style/i.test(k)&&(typeof v==='number'||(v&&typeof v==='object'&&'rawJSON' in v)))r.push(pa);
+  else if(v&&typeof v==='object'&&!Array.isArray(v)&&!('rawJSON' in v)&&d<2)r.push(...findStyleKeys(v,pa+'.',d+1))}return r};
+const mkNum=(old,n)=>(old&&typeof old==='object'&&'rawJSON' in old&&JSON.rawJSON)?JSON.rawJSON(n+'.0'):n;
+const BSTN={"2":"Tendangan Bebas +1","3":"Aerial +1","4":"Umpan +1","5":"Giring Bola +1","6":"Teknik +1","7":"Bertahan +1","8":"Duelling +1","9":"Kelincahan +1","10":"Fisik +1","11":"Kiper +1","12":"Menembak +2","13":"Tendangan Bebas +2","14":"Duel Udara +2","15":"Umpan +2","16":"Menggiring Bola +2","17":"Teknik +2","18":"Bertahan +2","19":"Duel +2","20":"Kelincahan +2","21":"Physicality +2","22":"Kiper +2","23":"Menembak +3","24":"Tendangan Bebas +3","25":"Pertarungan Udara +3","26":"Umpan +3","27":"Ball-carrying +3","28":"Technique +3","29":"Bertahan +3","30":"Duel +3","31":"Kelincahan +3","32":"Physicality +3","33":"Kiper +3","34":"Tendangan +4","35":"Tendangan Bebas +4","36":"Duel Udara +4","37":"Umpan +4","38":"Ball-carrying +4","39":"Teknik +4","40":"Bertahan +4","41":"Duel +4","42":"Kelincahan +4","43":"Physicality +4","44":"Kiper +4","45":"Menembak +5","46":"Free-kick Taking +5","47":"Aerial +5","48":"Umpan +5","49":"Ball-carrying +5","50":"Teknik +5","51":"Bertahan +5","52":"Duel +5","53":"Kelincahan +5","54":"Fisik +5","55":"Kiper +5","56":"Bearer of Fate +4","57":"Putra Dewa +4","58":"Raja Sepak Bola +4","59":"Total Package +1 (berlaku bersyarat)","60":"Paket Lengkap +2 (kondisional)","61":"Paket Lengkap +3 (bersyarat)","62":"Paket Lengkap +4 (berlaku bersyarat)","63":"Paket Lengkap +5 (berlaku bersyarat)","64":"Insting Penyerang +1","65":"Shutdown +1","66":"Pekerja Keras +1","67":"Penyelamatan +1","68":"Crossing +1","69":"Fantasista +1","70":"Insting Penyerang +2","71":"Penghentian Total +2","72":"Pekerja Keras +2","73":"Penyelamat +2","74":"Umpan Silang +2","75":"Fantasista +2","76":"Insting Penyerang +3","77":"Shutdown +3","78":"Pekerja Keras +3","79":"Penyelamatan +3","80":"Crossing +3","81":"Fantasista +3","82":"Insting Striker +4","83":"Penutupan Total +4","84":"Pekerja Keras +4","85":"Penyelamatan +4","86":"Umpan Silang +4","87":"Fantasista +4","88":"Insting Penyerang +5","89":"Shutdown +5","90":"Pekerja Keras +5","91":"Dewa Gawang +5","92":"Crossing +5","93":"Fantasista +5","94":"Paket Lengkap +1 (bersyarat)","95":"Paket Lengkap +2 (bersyarat)","96":"Total Package +3 (berlaku bersyarat)","97":"Total Package +4 (berlaku bersyarat)","98":"Total Package +5 (berlaku bersyarat)","99":"Total Package +1 (berlaku bersyarat)","100":"Paket Lengkap +2 (bersyarat)","101":"Paket Lengkap +3 (berlaku bersyarat)","102":"Total Package +4 (berlaku bersyarat)","103":"Paket Lengkap +5 (kondisional)","104":"Menembak +3","105":"Tendangan Bebas +3","106":"Duel Udara +3","107":"Umpan +3","108":"Bawa Bola +3","109":"Teknik +3","110":"Bertahan +3","111":"Duelling +3","112":"Kelincahan +3","113":"Fisik +3","114":"Kiper +3","115":"Insting Penyerang +3","116":"Penghentian +3","117":"Pekerja Keras +3","118":"Saving +3","119":"Ahli Umpan Silang +3","120":"Fantasista +3","121":"Total Package +3","122":"Shooting +3 (bersyarat)","123":"Aerial +3 (bersyarat)","124":"Umpan +3 (berlaku bersyarat)","125":"Ball-carrying +3 (bersyarat)","126":"Technique +3 (berlaku bersyarat)","127":"Kelincahan +3 (berlaku bersyarat)","128":"Fisik +3 (aktif bersyarat)","129":"Insting Penyerang +3 (bersyarat)","130":"Pekerja Keras +3 (bersyarat)","131":"Fantasista +3 (berlaku bersyarat)","132":"Paket Lengkap +3 (bersyarat)","133":"Total Package +3 (bersyarat)","134":"Raja Amerika +3","135":"Le Petit Prince +3","142":"Magis +4","143":"Striking +4","144":"Raja Samba +4","145":"Regista +2","146":"Organisasi Lini Belakang +2","147":"Akurasi +2","148":"Pencipta Serangan +2","149":"Perlindungan Bola +2","150":"Serba Bisa +2","151":"Serangan Balik +2","152":"Blok Udara +2","153":"Terobosan +2","154":"Kekuatan +2","155":"Tanpa Bola +2","156":"Perebutan Bola +2","157":"Kekuatan +4","158":"Regista +3","159":"Rebuilding +3","160":"Akurasi +3","161":"Mesin Serang +3","162":"Perlindungan Bola +3","163":"Penyeimbang +3","164":"Serangan Balik +3","165":"Blok Udara +3","166":"Terobosan +3","167":"Kekuatan +3","168":"Gerakan Tanpa Bola +3","169":"Stealing +3","170":"Paket Lengkap +3 (bersyarat)","171":"Total Package +3 (berlaku bersyarat)","172":"Regista +1","173":"Organisasi Lini Belakang +1","174":"Accuracy +1","175":"Kreator Serangan +1","176":"Perlindungan Bola +1","177":"Penyeimbang +1","178":"Counter +1","179":"Aerial Block +1","180":"Breakthrough +1","181":"Kekuatan +1","182":"Gerakan Tanpa Bola +1","183":"Merebut Bola +1","184":"Regista +3","185":"Membangun Serangan +3","186":"Akurasi +3","187":"Kreator Serangan +3","188":"Perlindungan Bola +3","189":"Serba Bisa +3","190":"Counter +3","191":"Pertahanan Udara +3","192":"Terobosan +3","193":"Strength +3","194":"Off the Ball +3","195":"Rebut Bola +3","197":"Komandan +4","198":"Membangun Ulang +4","199":"Akurasi +4","200":"Mesin Serang +4","201":"Ball Protection +4","202":"Balancer +4","203":"Serangan Balik +4","205":"Terobosan +4","206":"Off the Ball +4","207":"Merebut +4","239":"Akurasi +6","250":"Kontrol Bola +6","251":"Kontrol Ketat +6","253":"Low Pass +6","254":"Umpan Lambung +6"};
+let BSTC={};try{BSTC=JSON.parse(localStorage.getItem('iml_bstn')||'{}')}catch(e){}
+const bstName=id=>BSTC[id]||BSTN[id]||('ID '+id);
+const pk=q=>POS[posNum(q.parameters[0])]||'?';
+let NM={},PH={};try{NM=JSON.parse(localStorage.getItem('iml_nm')||'{}')}catch(e){}try{PH=JSON.parse(localStorage.getItem('iml_ph')||'{}')}catch(e){}
+const saveNM=()=>{try{localStorage.setItem('iml_nm',JSON.stringify(NM))}catch(e){}};
+let NAT={},CLB={},fN='',fC='';try{NAT=JSON.parse(localStorage.getItem('iml_nat')||'{}')}catch(e){}try{CLB=JSON.parse(localStorage.getItem('iml_club')||'{}')}catch(e){}
+const saveOR=()=>{try{localStorage.setItem('iml_nat',JSON.stringify(NAT));localStorage.setItem('iml_club',JSON.stringify(CLB))}catch(e){}};
+const NEG={Indonesia:'ID',Malaysia:'MY',Thailand:'TH',Vietnam:'VN',Singapura:'SG',Filipina:'PH',Jepang:'JP','Korea Selatan':'KR',Tiongkok:'CN',Australia:'AU','Arab Saudi':'SA',Iran:'IR',Irak:'IQ',Qatar:'QA',Uzbekistan:'UZ',Yordania:'JO',
+ Inggris:'🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',Skotlandia:'🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',Wales:'🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}','Irlandia Utara':'GB',Irlandia:'IE',
+ Spanyol:'ES',Prancis:'FR',Jerman:'DE',Italia:'IT',Portugal:'PT',Belanda:'NL',Belgia:'BE',Kroasia:'HR',Serbia:'RS',Swiss:'CH',Austria:'AT',Denmark:'DK',Swedia:'SE',Norwegia:'NO',Finlandia:'FI',Islandia:'IS',Polandia:'PL',Ceko:'CZ',Slovakia:'SK',Slovenia:'SI',Hungaria:'HU',Rumania:'RO',Turki:'TR',Ukraina:'UA',Rusia:'RU',Yunani:'GR',Georgia:'GE',Albania:'AL',Bosnia:'BA','Makedonia Utara':'MK',Kosovo:'XK',Montenegro:'ME',
+ Brasil:'BR',Argentina:'AR',Uruguay:'UY',Kolombia:'CO',Chili:'CL',Ekuador:'EC',Paraguay:'PY',Peru:'PE',Venezuela:'VE',Meksiko:'MX','Amerika Serikat':'US',Kanada:'CA','Kosta Rika':'CR',Jamaika:'JM',Panama:'PA',
+ Maroko:'MA',Senegal:'SN',Nigeria:'NG',Ghana:'GH','Pantai Gading':'CI',Kamerun:'CM',Mesir:'EG',Aljazair:'DZ',Tunisia:'TN',Mali:'ML',Guinea:'GN',Gabon:'GA','Afrika Selatan':'ZA','Burkina Faso':'BF','RD Kongo':'CD','Tanjung Verde':'CV'};
+const NAL={england:'Inggris',scotland:'Skotlandia','northern ireland':'Irlandia Utara',ireland:'Irlandia',spain:'Spanyol',france:'Prancis',germany:'Jerman',italy:'Italia',netherlands:'Belanda',holland:'Belanda',belgium:'Belgia',croatia:'Kroasia',switzerland:'Swiss',sweden:'Swedia',norway:'Norwegia',finland:'Finlandia',iceland:'Islandia',poland:'Polandia',czechia:'Ceko','czech republic':'Ceko',hungary:'Hungaria',romania:'Rumania',turkey:'Turki','türkiye':'Turki',ukraine:'Ukraina',russia:'Rusia',greece:'Yunani','bosnia and herzegovina':'Bosnia','north macedonia':'Makedonia Utara',brazil:'Brasil',colombia:'Kolombia',chile:'Chili',ecuador:'Ekuador',mexico:'Meksiko',usa:'Amerika Serikat','united states':'Amerika Serikat',canada:'Kanada','costa rica':'Kosta Rika',jamaica:'Jamaika',morocco:'Maroko',egypt:'Mesir',algeria:'Aljazair','ivory coast':'Pantai Gading',"cote d'ivoire":'Pantai Gading',cameroon:'Kamerun','south africa':'Afrika Selatan','dr congo':'RD Kongo','cape verde':'Tanjung Verde',japan:'Jepang','south korea':'Korea Selatan','korea republic':'Korea Selatan',china:'Tiongkok','saudi arabia':'Arab Saudi',iraq:'Irak',jordan:'Yordania',singapore:'Singapura',philippines:'Filipina'};
+const NEGL={};Object.keys(NEG).forEach(k=>NEGL[k.toLowerCase()]=NEG[k]);
+function flag(n){if(!n)return '';const t=String(n).trim(),l=t.toLowerCase();let c=NEGL[l]||NEGL[(NAL[l]||'').toLowerCase()]||(/^[a-z]{2}$/i.test(t)?t.toUpperCase():'');
+  if(!c)return '🏳️';if(!/^[A-Z]{2}$/.test(c))return c;return String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0)))}
+const rawF=(q,re)=>{if(!q)return '';for(const k of Object.keys(q)){const v=q[k];if(typeof v==='string'&&v.trim()&&re.test(k)&&!/name_?id|_id$/i.test(k))return v.trim()}return ''};
+const natOf=q=>NAT[pid(q)]||rawF(q,/nation|country/i);
+const clubOf=q=>CLB[pid(q)]||rawF(q,/club|team/i);
+const orgTxt=q=>{const n=natOf(q),c=clubOf(q);return (n?flag(n)+' '+n:'')+(n&&c?' · ':'')+(c?crest(c,16)+' '+esc(c):'')};
+const savePH=()=>{try{localStorage.setItem('iml_ph',JSON.stringify(PH))}catch(e){alert('Penyimpanan penuh, foto tidak tersimpan.')}};
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pid=q=>String(q&&q.gameplayer_id&&q.gameplayer_id.id);
+function findName(o,d){if(!o||typeof o!=='object'||d>2)return '';
+  for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'&&v.trim()&&/name/i.test(k)&&!/team|club|file|country|nation/i.test(k))return v.trim()}
+  for(const k of Object.keys(o)){if(/parameters|_iml|level|growth/i.test(k))continue;const r=findName(o[k],d+1);if(r)return r}return ''}
+function nmOf(q){const id=pid(q);return NM[id]||findName(q,0)||('Pemain #'+id)}
+const av=(q,z)=>{const u=PH[pid(q)];return '<span class="av" style="width:'+z+'px;height:'+z+'px;font-size:'+Math.round(z*.38)+'px">'+(u?'<img src="'+esc(u)+'" onerror="this.remove()">':esc(pk(q)))+'</span>'};
+let CLG={};try{CLG=JSON.parse(localStorage.getItem('iml_clublogo')||'{}')}catch(e){}
+const saveCLG=()=>{try{localStorage.setItem('iml_clublogo',JSON.stringify(CLG))}catch(e){alert('Penyimpanan penuh, logo tidak tersimpan.')}};
+const ck=n=>String(n||'').trim().toLowerCase();
+function crest(n,z){n=String(n||'').trim();if(!n)return '';const u=CLG[ck(n)];let h=0;for(const ch of n)h=(h*31+ch.charCodeAt(0))>>>0;
+  const ini=(n.split(/\s+/).filter(w=>/^[\p{L}\d]/u.test(w)).slice(0,2).map(w=>w[0]).join('')||n[0]).toUpperCase();
+  return '<span class="cr'+(u?' lg':'')+'" style="width:'+z+'px;height:'+z+'px;font-size:'+Math.round(z*.42)+'px;background:hsl('+(h%360)+',55%,32%)">'+(u?'<img src="'+esc(u)+'" onerror="this.parentNode.classList.remove(\'lg\');this.remove()">':'')+'<i>'+esc(ini)+'</i></span>'}
+async function findLogo(n){try{const r=await fetch('https://www.thesportsdb.com/api/v1/json/3/searchteams.php?t='+encodeURIComponent(n));const j=await r.json(),a=j.teams||[],t=a.find(x=>x.strSport==='Soccer')||a[0],b=t&&(t.strBadge||t.strTeamBadge);return b?b+'/small':''}catch(e){return ''}}
+function logoBtn(n,txt){const l=document.createElement('label');l.className='bt';l.textContent=txt;l.style.flex='1';const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
+  i.onchange=()=>{const fl=i.files[0];if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);
+    im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=128;const k=Math.min(128/im.width,128/im.height),w=im.width*k,h=im.height*k;c.getContext('2d').drawImage(im,(128-w)/2,(128-h)/2,w,h);
+      CLG[ck(n)]=c.toDataURL('image/png');saveCLG();URL.revokeObjectURL(u);draw()};
+    im.onerror=()=>alert('Gambar tidak bisa dibaca');im.src=u};l.append(i);return l}
+function photoBtn(q,txt){const l=document.createElement('label');l.className='bt';l.textContent=txt;const i=document.createElement('input');i.type='file';i.accept='image/*';i.style.cssText='position:absolute;left:-9999px;width:1px;height:1px;opacity:0';
+  i.onchange=()=>{const fl=i.files[0];if(!fl)return;const im=new Image(),u=URL.createObjectURL(fl);
+    im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=160;const m=Math.min(im.width,im.height);c.getContext('2d').drawImage(im,(im.width-m)/2,(im.height-m)*.15,m,m,0,0,160,160);
+      PH[pid(q)]=c.toDataURL('image/jpeg',.85);savePH();URL.revokeObjectURL(u);draw()};
+    im.onerror=()=>alert('Gambar tidak bisa dibaca');im.src=u};
+  l.append(i);return l}
+function plist(){return players.map((x,i)=>i).filter(i=>(pf==='Semua'||GR[pf].includes(players[i].p.parameters[0]))&&(!fN||natOf(players[i].p)===fN)&&(!fC||clubOf(players[i].p)===fC)).sort((a,b)=>players[a].p.parameters[0]-players[b].p.parameters[0]||players[b].p._overall-players[a].p._overall)}
+function picker(){
+  const c=document.createElement('div');c.className='card';const cur=players[pi].p,cid=pid(cur);
+  const hd=document.createElement('div');hd.className='pc';
+  hd.style.marginBottom='0';hd.innerHTML=av(cur,48)+'<div><b>'+esc(nmOf(cur))+'</b><span><u class="pos">'+pk(cur)+'</u> '+(PN[cur.parameters[0]]||'')+' · No. '+cur.uniform_number+' · ID '+esc(cid)+'</span>'+(orgTxt(cur)?'<span style="display:block;margin-top:2px">'+esc(orgTxt(cur))+'</span>':'')+'</div><div class="ovr">'+cur._overall+'</div>';
+  const top=document.createElement('div');top.className='card stk';top.append(hd);
+  {const L=plist(),ix=L.indexOf(pi),nv=document.createElement('div');nv.className='nav';
+    const go=d=>{if(!L.length)return;const j=ix<0?0:(ix+d+L.length)%L.length;pi=L[j];draw()};
+    const b1=document.createElement('button');b1.textContent='◀ Sebelumnya';b1.onclick=()=>go(-1);
+    const b2=document.createElement('button');b2.textContent='Berikutnya ▶';b2.onclick=()=>go(1);
+    const sp=document.createElement('span');sp.textContent=(ix<0?'-':(ix+1))+' / '+L.length;nv.append(b1,sp,b2);top.append(nv)}
+  const d1=document.createElement('details');d1.className='sec';d1.innerHTML='<summary>🪪 Nama, foto, negara &amp; klub</summary>';
+  const d2=document.createElement('details');d2.className='sec';d2.innerHTML='<summary>👥 Pilih / cari pemain</summary>';
+  const ed=document.createElement('div');ed.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px';
+  const ni=document.createElement('input');ni.placeholder='Nama pemain';ni.value=NM[cid]||(nmOf(cur).startsWith('Pemain #')?'':nmOf(cur));ni.style.gridColumn='1/3';
+  ni.onchange=()=>{const v=ni.value.trim();if(v)NM[cid]=v;else delete NM[cid];saveNM();draw()};
+  const bu=document.createElement('button');bu.textContent='🔗 Foto dari URL';bu.style.cssText='background:#0a120e;color:var(--ac);border:1px solid var(--bd);font-size:13px;padding:10px';
+  bu.onclick=()=>{const u=prompt('Tempel alamat (URL) gambar foto pemain','');if(u&&u.trim()){PH[cid]=u.trim();savePH();draw()}};
+  const mkDl=(id,vals)=>{const d=document.createElement('datalist');d.id=id;[...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).forEach(v=>{const o=document.createElement('option');o.value=v;d.append(o)});c.append(d)};
+  mkDl('dl_nat',Object.keys(NEG).concat(players.map(x=>natOf(x.p))));
+  mkDl('dl_club',[D.summary&&D.summary.team_name].concat(Object.values(CLB),players.map(x=>clubOf(x.p))));
+  const orgIn=(ph,M,list,val)=>{const i=document.createElement('input');i.placeholder=ph;i.setAttribute('list',list);i.value=val;i.onchange=()=>{const v=i.value.trim();if(v)M[cid]=v;else delete M[cid];saveOR();draw()};return i};
+  const ngI=orgIn('🌍 Negara',NAT,'dl_nat',natOf(cur)),clI=orgIn('🛡️ Klub',CLB,'dl_club',clubOf(cur));
+  ed.append(ni,ngI,clI,photoBtn(cur,'📷 Pilih foto'),bu);
+  {const cn=clubOf(cur);if(cn){const lr=document.createElement('div');lr.style.cssText='grid-column:1/3;display:flex;gap:8px;align-items:center';lr.innerHTML=crest(cn,40);
+    const b1=document.createElement('button');b1.textContent='🔎 Cari logo';b1.style.cssText='flex:1;padding:10px 8px;font-size:13px';
+    b1.onclick=async()=>{b1.textContent='Mencari…';const u=await findLogo(cn);if(u){CLG[ck(cn)]=u;saveCLG();draw()}else b1.textContent='Tidak ketemu — upload manual'};
+    lr.append(b1,logoBtn(cn,'🖼 Upload logo'));
+    if(CLG[ck(cn)]){const b3=document.createElement('button');b3.textContent='🗑';b3.style.cssText='background:#3a1a1a;color:#ff8f8f;padding:10px 12px';b3.onclick=()=>{delete CLG[ck(cn)];saveCLG();draw()};lr.append(b3)}
+    ed.append(lr)}}
+  if(PH[cid]){const bd=document.createElement('button');bd.textContent='🗑 Hapus foto';bd.style.cssText='grid-column:1/3;background:#3a1a1a;color:#ff8f8f;font-size:13px;padding:8px';bd.onclick=()=>{delete PH[cid];savePH();draw()};ed.append(bd)}
+  d1.append(ed);
+  const fr=document.createElement('div');fr.className='flt';
+  ['Semua','Kiper','Bek','Gelandang','Penyerang'].forEach(g=>{const b=document.createElement('button');b.textContent=g;if(g===pf)b.className='on';
+    b.onclick=()=>{pf=g;const l=plist();if(l.length&&!l.includes(pi))pi=l[0];draw()};fr.append(b)});d2.append(fr);
+  {const row=document.createElement('div');row.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px';
+    const mkS=(all,cur,vals,fmt,set)=>{const s=document.createElement('select');s.style.cssText='font-size:14px;padding:9px 10px';
+      [['',all]].concat([...new Set(vals.filter(Boolean))].sort((a,b)=>a.localeCompare(b)).map(v=>[v,fmt(v)])).forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o)});
+      s.value=cur;s.onchange=()=>{set(s.value);const l=plist();if(l.length&&!l.includes(pi))pi=l[0];draw()};return s};
+    row.append(mkS('🌍 Semua negara',fN,players.map(x=>natOf(x.p)),v=>flag(v)+' '+v,v=>fN=v),mkS('🛡️ Semua klub',fC,players.map(x=>clubOf(x.p)),v=>v,v=>fC=v));
+    d2.append(row)}
+  const s=document.createElement('input');s.placeholder='🔍 Cari nama / ID pemain';
+  const lst=document.createElement('div');lst.className='plst';
+  const fill=()=>{const q=s.value.trim().toLowerCase();lst.innerHTML='';
+    plist().filter(i=>!q||(nmOf(players[i].p)+' '+natOf(players[i].p)+' '+clubOf(players[i].p)+' '+pid(players[i].p)).toLowerCase().includes(q)).forEach(i=>{const x=players[i].p,r=document.createElement('div');r.className='pr'+(i===pi?' on':'');
+      r.innerHTML=av(x,40)+'<div><b>'+esc(nmOf(x))+'</b><span class="s">'+(natOf(x)?flag(natOf(x))+' ':'')+pk(x)+' · No. '+x.uniform_number+(clubOf(x)?' · '+crest(clubOf(x),14)+' '+esc(clubOf(x)):'')+'</span></div><em>'+x._overall+'</em>';
+      r.onclick=()=>{pi=i;draw()};lst.append(r)})};
+  s.oninput=fill;fill();d2.append(s,lst);
+  const dt=document.createElement('details');dt.style.marginTop='10px';dt.innerHTML='<summary style="cursor:pointer;color:var(--mut);font-size:13px">Isi nama, negara &amp; klub massal (ID,Nama,Negara,Klub)</summary>';
+  const ta=document.createElement('textarea');ta.placeholder='Satu pemain per baris, contoh:\n123456789,Bruno Fernandes,Portugal,Manchester United\n987654321,Casemiro,Brasil\n555555555,,Jepang,Celtic\n(kolom kosong = tidak diubah)';ta.style.cssText='width:100%;height:110px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font-size:14px';
+  const bb=document.createElement('button');bb.textContent='Terapkan nama';bb.style.cssText='width:100%;margin-top:8px';
+  bb.onclick=()=>{let n=0;ta.value.split(/\n/).forEach(l=>{l=l.trim();let pt;if(/[,;\t]/.test(l))pt=l.split(/[,;\t]/).map(v=>v.trim());else{const m=l.match(/^(\d+)\s+(.+)$/);if(!m)return;pt=[m[1],m[2].trim()]}
+    const id=pt[0];if(!/^\d+$/.test(id)||!players.some(x=>pid(x.p)===id))return;if(pt[1])NM[id]=pt[1];if(pt[2])NAT[id]=pt[2];if(pt[3])CLB[id]=pt[3];n++});
+    saveNM();saveOR();$('st').textContent='Data diterapkan: '+n+' pemain';draw()};
+  const be=document.createElement('button');be.textContent='Tampilkan daftar nama, negara & klub tersimpan';be.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';be.onclick=()=>{ta.value=players.map(x=>pid(x.p)).filter(k=>NM[k]||NAT[k]||CLB[k]).map(k=>[k,NM[k]||'',NAT[k]||'',CLB[k]||''].join(',').replace(/,+$/,'')).join('\n');ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){}};
+  const ba=document.createElement('button');ba.textContent='🔎 Cari logo semua klub';ba.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';
+  ba.onclick=async()=>{const L=[...new Set(players.map(x=>clubOf(x.p)).filter(Boolean))].filter(n=>!CLG[ck(n)]);let ok=0;for(let i=0;i<L.length;i++){$('st').textContent='Mencari logo '+(i+1)+'/'+L.length+': '+L[i];const u=await findLogo(L[i]);if(u){CLG[ck(L[i])]=u;ok++}}saveCLG();$('st').textContent='Logo ditemukan: '+ok+' dari '+L.length+' klub';draw()};
+  dt.append(ta,bb,be,ba);dt.className='sec';dt.querySelector('summary').style.padding='12px 0';
+  c.className='';c.append(d2,d1,dt);
+  $('main').append(top);$('main').append(c);
+  setTimeout(()=>{const o=lst.querySelector('.on');if(o)lst.scrollTop=o.offsetTop-lst.offsetTop-60},0);
+}
+const LB={14:'Kesadaran Menyerang',17:'Kontrol Bola?',18:'Dribel?',19:'Tight Possession?',20:'Penyelesaian',21:'Umpan Rendah',22:'Umpan Lambung',23:'Sundulan',36:'Tendangan Bebas?',38:'Lengkung?',34:'Kecepatan?',37:'Akselerasi?',27:'Kekuatan Tendangan?',39:'Lompatan?',35:'Kontak Fisik?',28:'Keseimbangan?',40:'Stamina?',15:'Kesadaran Bertahan',24:'Keterlibatan Bertahan?',25:'Menekel?',26:'Aggression?',16:'Kesadaran Kiper',29:'Tangkapan Kiper',30:'Tepisan Kiper',31:'Refleks Kiper',32:'Jangkauan Kiper',33:'Param 33 (0-3)',41:'Param 41',42:'Param 42',43:'Param 43',44:'Param 44',45:'Param 45'};
+try{Object.assign(LB,JSON.parse(localStorage.getItem('iml_lb2')||'{}'))}catch(e){}
+let SK={};try{SK=JSON.parse(localStorage.getItem('iml_sk')||'{}')}catch(e){}
+const saveSK=()=>{try{localStorage.setItem('iml_sk',JSON.stringify(SK))}catch(e){}};
+const SKL={"0": "Geseran Gunting", "1": "Double Touch", "2": "Elastico", "3": "Putaran Marseille", "4": "Sombrero", "5": "Geser Tumit", "6": "Cut Behind & Turn", "7": "Scotch Move", "8": "Tap Trick", "9": "Putaran Zidane", "10": "Sole Control", "11": "Momentum Dribbling", "12": "Acceleration Burst", "13": "Magnetic Feet", "14": "Skill cadangan (ID 14)", "15": "Sundulan", "16": "Bullet Header", "17": "Tendangan Melengkung Jarak Jauh", "18": "Blitz Curler", "19": "Kontrol Tendangan Chip", "20": "Tembakan Knuckle", "21": "Tembakan Menukik", "22": "Tembakan Menaik", "23": "Tembakan Jarak Jauh", "24": "Low Screamer", "25": "Skill cadangan (ID 25)", "26": "Tembakan Kilat", "27": "Acrobatic Finishing", "28": "Trik Tumit", "29": "Tendangan Langsung", "30": "Penyelesaian Fenomenal", "31": "Willpower", "32": "Umpan Satu Sentuhan", "33": "Umpan Terobosan", "34": "Weighted Pass", "35": "Umpan Silang Presisi", "36": "Umpan Crossing Menukik", "37": "Outside Curl", "38": "Rabona", "39": "No Look Pass", "40": "Umpan Pengubah Permainan", "41": "Umpan Visioner", "42": "Umpan Fenomenal", "43": "Skill cadangan (ID 43)", "44": "Umpan Lambung Rendah", "45": "Tendangan Rendah Kiper", "46": "GK High Punt", "47": "Long Throw", "48": "Lemparan Jauh Kiper", "49": "Spesialis Penalti", "50": "GK Penalty Saver", "51": "Skill cadangan (ID 51)", "52": "Skill cadangan (ID 52)", "53": "Kiper Mengatur Pertahanan", "54": "Raungan Kiper", "55": "Diving", "56": "Menandai Lawan", "57": "Pressing", "58": "Interception", "59": "Blocking", "60": "Aerial Superiority", "61": "Tekel Menyapu", "62": "Tekel Jangkauan Jauh", "63": "Tackle Kuat", "64": "Fortress", "65": "Penyapuan Akrobatik", "66": "Benteng Udara", "67": "Shadow Hunt", "68": "Skill cadangan (ID 68)", "69": "Kapten", "70": "Attack Trigger", "71": "Super Sub", "72": "Semangat Bertarung", "73": "Attacking Surge"};
+const SKB=new Set([0, 1, 5, 17, 23, 27, 29, 32, 33, 72]);
+const nm=id=>SK[id]||SKL[id]||'Skill';
+let autoOvr=true;
+const WT={0:null,1:[.05,.05,.10,.05,.45,.30],2:[.25,.05,.15,.10,.30,.15],3:[.25,.05,.15,.10,.30,.15],4:[.05,.10,.25,.10,.30,.20],5:[.10,.10,.30,.20,.15,.15],6:[.25,.15,.15,.25,.10,.10],7:[.25,.15,.15,.25,.10,.10],8:[.10,.20,.30,.25,.05,.10],9:[.25,.15,.15,.25,.10,.10],10:[.25,.15,.15,.25,.10,.10],11:[.20,.30,.10,.25,.05,.10],12:[.20,.35,.05,.20,.05,.15]};
+function calcOvr(q){const av=a=>a.reduce((t,i)=>t+(Number(q[i])||0),0)/a.length,pos=q[0],w=WT[pos];
+  if(!w)return Math.min(99,Math.round(av([16,29,30,31,32])));
+  const c=[av([34,37]),av([14,20,23,27]),av([21,22]),av([17,18,19]),av([15,24,25,26]),av([35,39,28,40])];
+  return Math.min(99,Math.round(c.reduce((t,v,i)=>t+v*w[i],0)))}
+const base=new WeakMap();let autoCA=true,kCA=2;
+const snap=q=>({ov:Number(q._overall)||0,ovr:calcOvr(q.parameters),ca:q._iml_ca?Number(q._iml_ca.ca)||0:0,pa:q._iml_ca?Number(q._iml_ca.pa)||0:0});
+function autoUp(q,inp,caIn,paIn){
+  const nov=calcOvr(q.parameters);
+  if(autoOvr){q._overall=nov;if(inp)inp.value=nov;if(q===players[pi].p){const b=document.querySelector('.ovr');if(b)b.textContent=nov}}
+  if(autoCA&&q._iml_ca){if(!base.has(q))base.set(q,snap(q));const b=base.get(q),cl=v=>Math.max(1,Math.min(200,Math.round(v)));
+    const ca=cl(b.ca+(nov-b.ovr)*kCA),gap=b.pa-b.ca;q._iml_ca.ca=ca;q._iml_ca.pa=cl(Math.max(ca,ca+gap));
+    if(caIn)caIn.value=q._iml_ca.ca;if(paIn)paIn.value=q._iml_ca.pa}
+}
+function onOvr(q,caIn,paIn){
+  if(!q._iml_ca)return;
+  if(autoCA){if(!base.has(q))base.set(q,snap(q));const b=base.get(q),cl=v=>Math.max(1,Math.min(200,Math.round(v)));
+    const ca=cl(b.ca+((Number(q._overall)||0)-b.ov)*kCA),gap=b.pa-b.ca;q._iml_ca.ca=ca;q._iml_ca.pa=cl(Math.max(ca,ca+gap));
+    if(caIn)caIn.value=q._iml_ca.ca;if(paIn)paIn.value=q._iml_ca.pa}
+  base.set(q,snap(q));
+}
+function autoBox(g){const w=document.createElement('div');w.style.cssText='grid-column:1/3';
+w.innerHTML='<label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx)"><input type="checkbox" id="ao" style="width:auto"> Overall otomatis mengikuti atribut &amp; posisi</label><label style="display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);margin-top:8px"><input type="checkbox" id="ac" style="width:auto"> CA &amp; PA ikut naik/turun (per +1 Overall: <input id="ak" inputmode="decimal" style="width:56px;padding:4px"> CA)</label>';
+const o=w.querySelector('#ao'),c=w.querySelector('#ac'),k=w.querySelector('#ak');o.checked=autoOvr;c.checked=autoCA;k.value=kCA;
+o.onchange=()=>{autoOvr=o.checked};c.onchange=()=>{autoCA=c.checked};k.onchange=()=>{const n=Number(String(k.value).replace(',','.'));if(n>=0)kCA=n};g.append(w)}
+const SEC=[['Menyerang',[14,17,18,19,21,22,20,23,36,38]],['Atletis',[34,37,27,39,35,28,40]],['Bertahan & Kiper',[15,24,25,26,16,29,30,31,32]],['Lainnya',[33,41,42,43,44,45]]];
+function attrCards(params,cb){SEC.forEach(([t,ix])=>{const g=card(t);ix.forEach(i=>{const l=fld(g,LB[i]||('Param '+i),params,i,false,cb);l.title='Ketuk untuk ganti nama';l.onclick=()=>{const n=prompt('Nama baru untuk parameter '+i,LB[i]);if(n){LB[i]=n;try{localStorage.setItem('iml_lb2',JSON.stringify(LB))}catch(e){}l.textContent=n}}})})}
+const FM={mode:0,set:0,sync:true,sel:null,pick:null};const TABS=['Rating','Posisi','Gaya','Skill','Booster','Potensi','Kontrak','Keuangan','Tambah','Formasi'];
+function hero(){if(!D)return;$('hn').textContent=(D.summary&&D.summary.team_name)||'Klub';$('hc').innerHTML='<span class="chip">💶 <b>€'+(Number(fin.budget)||0)+' jt</b></span><span class="chip">🏆 Musim <b>'+(D.summary.season||'-')+'</b></span><span class="chip">👥 <b>'+players.length+'</b> pemain</span>'}
+function draw(){hero();
+  $('tabs').innerHTML='';TABS.forEach(t=>{const b=document.createElement('button');b.innerHTML='<i>'+({Keuangan:'💰',Potensi:'📈',Rating:'⚽',Posisi:'📍',Gaya:'🎯',Kontrak:'📝',Tambah:'➕',Formasi:'🧩',Skill:'⭐',Booster:'⚡'})[t]+'</i>'+t;b.className=t===tab?'on':'';b.onclick=()=>{tab=t;draw()};$('tabs').append(b)});
+  const m=$('main');m.innerHTML='';if(!D)return;
+  if(tab==='Keuangan'){
+    let g=card('Keuangan klub');
+    [['Budget klub (€ juta)','budget'],['Dana awal','start'],['Nilai awal klub','start_value'],['Biaya operasional (ops)','ops'],['Pendapatan/minggu (€ juta)','rev_week'],['Batas gaji / wage_alloc','wage_alloc']].forEach(([l,k])=>fld(g,l,fin,k));
+    g=card('Pelatih');
+    coach.attributes=coach.attributes||{};coach.wallet=coach.wallet||{};
+    ['coaching','negotiation','youth','management'].forEach(k=>fld(g,k,coach.attributes,k));
+    fld(g,'Saldo dompet pelatih (€)',coach.wallet,'balance_eur');fld(g,'Total gaji pelatih (€)',coach.wallet,'salary_total_eur');
+    fld(g,'Nama pelatih',coach,'name',true);
+    return;
+  }
+  picker();const x=players[pi],p=x.p,id=String(p.gameplayer_id.id);
+  if(tab==='Potensi'){
+    let g=card('Kemampuan');p._iml_ca=p._iml_ca||{};p.level_info=p.level_info||{};
+    fld(g,'Overall',p,'_overall',false,()=>{onOvr(p);draw()});
+    ['ca','pa','kv','kw','lv'].forEach(k=>fld(g,k,p._iml_ca,k,false,(k==='ca'||k==='pa')?()=>base.set(p,snap(p)):undefined));
+    fld(g,'Level',p.level_info,'level');fld(g,'Batas level',p.level_info,'level_limit');
+    {const r=document.createElement('div');r.style.cssText='grid-column:1/3;display:flex;gap:8px';
+      [['PA maks (200)',()=>{p._iml_ca.pa=200}],['CA = PA',()=>{p._iml_ca.ca=Number(p._iml_ca.pa)||0}]].forEach(([t,f])=>{const b=document.createElement('button');b.textContent=t;b.style.flex='1';b.onclick=()=>{f();base.set(p,snap(p));draw()};r.append(b)});g.append(r)}
+    if(!growth.pot[id])growth.pot[id]={gap0:0,score0:0,ladder:0,n:0,fit:1};
+    g=card('Pertumbuhan');Object.keys(growth.pot[id]).forEach(k=>fld(g,k,growth.pot[id],k));
+    note('gap0: jarak ke potensi · ladder/n: progres perkembangan');
+    g=card('Usia');fld(g,'Usia dasar (param 46)',p.parameters,46);fld(g,'_iml_years',p,'_iml_years');
+    note('Usia di game kemungkinan = usia dasar + _iml_years (dugaan).');
+  }else if(tab==='Rating'){
+    const g=card('Parameter pemain');const ovIn=fld(g,'Overall',p,'_overall',false,()=>onOvr(p)).nextSibling;autoBox(g);{const w=document.createElement('div'),l=document.createElement('label'),sl=document.createElement('select');l.textContent='Posisi utama';PN.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=POS[i]+' · '+n;sl.append(o)});sl.value=p.parameters[0];sl.onchange=()=>{p.parameters[0]=+sl.value;p.additional_position=(p.additional_position||[]).filter(v=>posNum(v)!==+sl.value);ownFit(p,+sl.value);autoUp(p,ovIn);draw()};w.append(l,sl);g.append(w)}
+    {const w=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.textContent='No. punggung';i.value=p.uniform_number;i.inputMode='numeric';
+      i.onchange=()=>{const n=parseInt(i.value),pl=sq.squad_data.player_list;
+        if(!(n>=1&&n<=99)){i.value=p.uniform_number;return alert('Nomor harus 1–99')}
+        const set=(q,v)=>{q.uniform_number=v;const e=pl.find(e=>e.gameplayer_id.id===q.gameplayer_id.id);if(e)e.uniform_number=v};
+        const ot=players.find(x=>x.p!==p&&x.p.uniform_number===n);
+        if(ot){if(!confirm('Nomor '+n+' dipakai '+nmOf(ot.p)+'. Tukar nomor?')){i.value=p.uniform_number;return}set(ot.p,p.uniform_number)}
+        set(p,n);$('st').textContent='Nomor punggung '+nmOf(p)+' → '+n;draw()};
+      w.append(l,i);g.append(w)}
+    attrCards(p.parameters,()=>autoUp(p,ovIn));
+    note('Tanda ? = nama dugaan dari pola data (belum pasti). Yang tanpa ? cukup yakin. Ketuk nama atribut untuk menggantinya jika ternyata salah.');
+    const g2=card('Fisik');fld(g2,'Tinggi (47)',p.parameters,47);fld(g2,'Berat (48)',p.parameters,48);
+  }else if(tab==='Booster'){
+    if(!Array.isArray(p.initial_booster_id_list))p.initial_booster_id_list=[0,0,0];
+    const bl=p.initial_booster_id_list;while(bl.length<3)bl.push(0);
+    if(!window.BST){const cnt={};try{JSON.stringify([(D.tables.agents||{}).rows||[],(D.tables.gameplayers||{}).rows||[]]).replace(/initial_booster_id_list\\*"\s*:\s*\[([\d,\s]+)\]/g,(m,a)=>{a.split(',').forEach(v=>{v=v.trim();if(v&&v!=='0')cnt[v]=(cnt[v]||0)+1})})}catch(e){}window.BST=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])}
+    const n=bl.filter(v=>Number(v)>0).length;
+    let g=card('⚡ Double Booster · '+esc(nmOf(p)));
+    const st=document.createElement('div');st.className='note';st.style.cssText='grid-column:1/3;margin:0;font-size:14px;color:'+(n>=2?'var(--ac)':'var(--mut)');
+    st.textContent=n>=2?'✅ Double Booster aktif ('+n+' booster terpasang)':n===1?'Single booster. Isi slot 2 untuk jadi Double Booster.':'Belum ada booster terpasang.';g.append(st);
+    const dl=document.createElement('datalist');dl.id='dl_bst';[...new Set([...(window.BST||[]).map(Number),...Object.keys(BSTN).map(Number)])].sort((a,b)=>a-b).forEach(v=>{const o=document.createElement('option');o.value=v;o.label=bstName(v);dl.append(o)});g.append(dl);
+    [1,2,3].forEach(k=>{fld(g,'Booster slot '+k+' (ID, 0 = kosong)',bl,k-1,false,()=>draw()).nextSibling.setAttribute('list','dl_bst')});
+    {const names=document.createElement('div');names.style.cssText='grid-column:1/3;font-size:13px;color:var(--tx);line-height:1.6';
+      names.innerHTML=[0,1,2].map(i=>'Slot '+(i+1)+': <b>'+(Number(bl[i])>0?esc(bstName(Number(bl[i])))+' · '+Number(bl[i]):'kosong')+'</b>').join('<br>');g.append(names);
+      const sr=document.createElement('input');sr.placeholder='🔍 Cari booster (nama atau ID)';sr.style.gridColumn='1/3';
+      const sel=document.createElement('select');sel.style.gridColumn='1/3';
+      const fillB=()=>{const q=sr.value.trim().toLowerCase();sel.innerHTML='';
+        Object.keys(BSTN).map(Number).filter(id=>!q||bstName(id).toLowerCase().includes(q)||String(id).includes(q)).forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=bstName(id)+' · '+id;sel.append(o)})};
+      sr.oninput=fillB;fillB();g.append(sr,sel);
+      const rw=document.createElement('div');rw.style.cssText='grid-column:1/3;display:flex;gap:8px';
+      [1,2,3].forEach(k=>{const bt=document.createElement('button');bt.textContent='→ Slot '+k;bt.style.cssText='flex:1;padding:10px 8px;font-size:13px';bt.onclick=()=>{if(sel.value==='')return;const id=+sel.value;bl[k-1]=mkNum(bl[k-1],id);$('st').textContent='Booster '+bstName(id)+' dipasang di slot '+k+' '+nmOf(p)+'. Tekan Simpan / Unduh.';draw()};rw.append(bt)});
+      g.append(rw)}
+    const row=document.createElement('div');row.style.cssText='grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap';
+    const mk=(t,fn,css)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=css||'flex:1;padding:10px 8px;font-size:13px';b.onclick=fn;return b};
+    row.append(mk('🗑 Kosongkan',()=>{bl[0]=bl[1]=bl[2]=0;draw()},'flex:1;padding:10px 8px;font-size:13px;background:#3a1a1a;color:#ff8f8f'),
+      mk('Salin ke semua pemain',()=>{if(confirm('Terapkan booster '+bl.slice(0,3).join(', ')+' ke semua '+players.length+' pemain?')){players.forEach(x=>{x.p.initial_booster_id_list=bl.slice(0,3)});$('st').textContent='Booster diterapkan ke '+players.length+' pemain';draw()}}));
+    g.append(row);
+    const nt=document.createElement('div');nt.className='note';nt.textContent='Nama booster tidak ada di file save, hanya ID. Isi dengan ID booster dari game. Saran di kolom ID berasal dari ID yang muncul di data save ini'+((window.BST||[]).length?' ('+window.BST.slice(0,6).join(', ')+'…).':' (tidak ada ID ditemukan).');g.append(nt);
+  }else if(tab==='Skill'||tab==='Posisi'||tab==='Gaya'){
+    if(!Array.isArray(p.additional_position))p.additional_position=[];
+    if(!Array.isArray(p.additional_skill_id))p.additional_skill_id=[];
+    const mainPos=posNum(p.parameters[0]);
+    const mk=(t,fn,st)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=st||'padding:8px 12px;font-size:13px';b.onclick=fn;return b};
+    if(tab==='Gaya'){
+    // ---- gaya main (menyerang & bertahan)
+    const styleCard=(title,dict0,getP,setP,defIdx)=>{const dict=Object.assign({},dict0,STYC[defIdx]);
+      const cand=findStyleKeys(p);const user=getP();const psAuto=Array.isArray(p.play_style)?'play_style['+defIdx+']':'';let path=user||psAuto||cand[defIdx]||'';
+      const cur=path?getAt(p,path):undefined;const curN=posNum(cur);const okv=!!path&&cur!==undefined&&Number.isFinite(curN);
+      const nameOf=id=>STYN[id]||dict[id]||('ID '+id);
+      const gs=card(title+' · '+(okv?nameOf(curN)+' (ID '+curN+')':'field belum ditemukan'));
+      const info=document.createElement('div');info.style.cssText='grid-column:1/3;font-size:12px;color:var(--mut)';
+      info.textContent=(path?('Field: '+path+(user?' (manual)':' (otomatis)')+' · nilai mentah: '+(cur===undefined?'tidak ada':posRaw(cur))):'Belum ada field yang cocok.')+(cand.length?' · Field berisi "style": '+cand.join(', '):' · Tidak ada field berisi kata "style" di data pemain ini.');gs.append(info);
+      if(okv){
+        const counts={};players.forEach(x=>{const n=posNum(getAt(x.p,path));if(Number.isFinite(n))counts[n]=(counts[n]||0)+1});
+        const ids=[...new Set([...Object.keys(dict).map(Number),...Object.keys(counts).map(Number),curN])].sort((a,b)=>a-b);
+        const nowEl=document.createElement('div');nowEl.style.cssText='grid-column:1/3;font-size:14px;color:var(--ac)';nowEl.innerHTML='Sekarang: <b>'+esc(nameOf(curN))+' · ID '+curN+'</b>';gs.append(nowEl);
+        const sr=document.createElement('input');sr.placeholder='🔍 Cari gaya main (nama atau ID)';sr.style.gridColumn='1/3';
+        const sel=document.createElement('select');sel.style.gridColumn='1/3';
+        const fillS=()=>{const q=sr.value.trim().toLowerCase();sel.innerHTML='';ids.filter(id=>!q||nameOf(id).toLowerCase().includes(q)||String(id).includes(q)).forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=nameOf(id)+' · ID '+id+(counts[id]?' ('+counts[id]+' pemain)':'');sel.append(o)});if([...sel.options].some(o=>+o.value===curN)&&!q)sel.value=curN};
+        sr.oninput=fillS;fillS();gs.append(sr,sel);
+        const rw=document.createElement('div');rw.style.cssText='grid-column:1/3;display:flex;gap:8px';
+        const apply=id=>{setAt(p,path,mkNum(cur,id));$('st').textContent=title+' '+nmOf(p)+' → '+nameOf(id)+'. Tekan Simpan / Unduh.';draw()};
+        rw.append(mk('✔ Pasang gaya terpilih',()=>{if(sel.value==='')return;apply(+sel.value)},'flex:2;padding:10px 8px;font-size:13px'),mk('Kosongkan',()=>apply(0),'flex:1;padding:10px 8px;font-size:13px;background:#3a1a1a;color:#ff8f8f'));gs.append(rw);
+        const idIn=document.createElement('input');idIn.inputMode='numeric';idIn.placeholder='ID manual (di luar daftar)';
+        const w=document.createElement('div');w.append(idIn);gs.append(w);
+        gs.append(mk('Terapkan ID',()=>{const t=idIn.value.trim();if(!/^\d+$/.test(t))return alert('ID harus berupa angka');setAt(p,path,mkNum(cur,+t));draw()},''));
+        gs.append(mk('✏️ Beri nama ID '+curN,()=>{const n=prompt('Nama untuk gaya main ID '+curN,nameOf(curN)===('ID '+curN)?'':nameOf(curN));if(n!==null){if(n)STYN[curN]=n;else delete STYN[curN];saveSTY();draw()}},'grid-column:1/3;background:#0a120e;color:var(--tx);border:1px solid var(--bd)'));
+      }
+      if(!okv&&Array.isArray(p.parameters)){
+        const known=new Set(Object.keys(dict).map(Number).filter(n=>n>2));const sc=[];
+        p.parameters.forEach((_,i)=>{if(i===0||i===46||Object.values(OWNFIT).includes(i))return;const vals=players.map(x=>posNum(x.p.parameters&&x.p.parameters[i])).filter(Number.isFinite);if(!vals.length)return;
+          const inSet=vals.filter(v=>v===0||known.has(v)).length;if(inSet<vals.length)return;const dist=new Set(vals.filter(v=>known.has(v)));if(!dist.size)return;sc.push([i,dist.size,vals]) });
+        sc.sort((a,b)=>b[1]-a[1]);
+        const w=document.createElement('div');w.style.cssText='grid-column:1/3;font-size:12px;color:var(--mut)';w.textContent=sc.length?'Pilih field yang menyimpan gaya main. Kandidat otomatis (berisi ID gaya main yang dikenal), terbaik di atas:':'Tidak ada kandidat otomatis di parameters. Isi field manual di bawah.';gs.append(w);
+        if(sc.length){const fs=document.createElement('select');fs.style.gridColumn='1/3';
+          sc.forEach(([i,n,vals])=>{const o=document.createElement('option');o.value='parameters['+i+']';o.textContent='parameters['+i+'] · pemain ini: '+posRaw(p.parameters[i])+' · '+n+' ID berbeda';fs.append(o)});gs.append(fs);
+          gs.append(mk('Pakai field terpilih',()=>{const t=fs.value;if(!confirm('\"'+title+'\" akan dibaca/ditulis di \"'+t+'\" (nilai sekarang '+posRaw(getAt(p,t))+'). Pastikan namanya cocok dengan gaya main pemain di game. Lanjut?'))return;setP(t);draw()},'grid-column:1/3'))}
+      }
+      const pi2=document.createElement('input');pi2.placeholder='Field manual, mis. playstyle_id atau parameters[60]';pi2.value=user;pi2.style.gridColumn='1/3';gs.append(pi2);
+      gs.append(mk('Pakai field ini',()=>{const t=pi2.value.trim();if(!t){setP('');return draw()}const v=getAt(p,t);if(!Number.isFinite(posNum(v)))return alert('Field "'+t+'" tidak berisi angka pada pemain ini.');
+        if(!confirm('"'+title+'" akan dibaca/ditulis di "'+t+'" (nilai sekarang '+posRaw(v)+'). Pastikan field ini benar, kalau salah data pemain bisa rusak. Lanjut?'))return;setP(t);draw()},'grid-column:1/3'));
+      {const ni=document.createElement('input');ni.inputMode='numeric';ni.placeholder='ID baru';const nn=document.createElement('input');nn.placeholder='Nama gaya main';
+        const w1=document.createElement('div');w1.append(ni);const w2=document.createElement('div');w2.append(nn);gs.append(w1,w2);
+        gs.append(mk('➕ Tambah ke menu',()=>{const t=ni.value.trim(),n=nn.value.trim();if(!/^\d+$/.test(t))return alert('ID harus berupa angka');if(!n)return alert('Isi nama gaya main');STYC[defIdx][+t]=n;saveSTYC();draw()},'grid-column:1/3'));
+        if(STYC[defIdx][curN]!==undefined)gs.append(mk('🗑 Hapus ID '+curN+' dari menu',()=>{delete STYC[defIdx][curN];saveSTYC();draw()},'grid-column:1/3;background:#3a1a1a;color:#ff8f8f'));}
+      note('Daftar nama dari editor lain (belum semua ID diketahui). ID di luar daftar bisa diisi manual; ketuk "Beri nama" untuk mengoreksi.');
+    };
+    styleCard('Gaya main menyerang',STYD,()=>STYP,t=>{STYP=t;saveSTYP()},0);
+    styleCard('Gaya main bertahan',STYB,()=>STYPD,t=>{STYPD=t;saveSTYPD()},1);
+    }
+    if(tab==='Posisi'){
+    const FITL={4:'RWF',8:'LMF',9:'RMF',10:'CB',11:'LB',12:'RB',13:'GK?'};
+    const setFit=m=>{for(const k in m){const i=+k;if(!Array.isArray(p.parameters)||p.parameters[i]===undefined)continue;p.parameters[i]=mkNum(p.parameters[i],m[k]);const b=p._careerplan_base_parameters;if(Array.isArray(b)&&b[i]!==undefined)b[i]=mkNum(b[i],m[k])}};
+    {const gq=card('Posisi cepat · ID '+pid(p));
+      const inf=document.createElement('div');inf.style.cssText='grid-column:1/3;font-size:12px;color:var(--mut);word-break:break-all';
+      const pk2=findKeys(p,/pos/i).filter(k=>k!=='additional_position');
+      inf.textContent='Utama (parameters[0]) = '+posRaw(p.parameters[0])+' → '+posTxt(p.parameters[0])+' · Natural = ['+p.additional_position.map(posRaw).join(', ')+'] → '+(p.additional_position.map(posTxt).join(', ')||'kosong')+(pk2.length?' · Field lain berisi "pos": '+pk2.map(k=>k+'='+posRaw(getAt(p,k))).join(', '):' · Tidak ada field lain berisi "pos".');
+      gq.append(inf);
+      const swp={2:3,3:2,6:7,7:6,9:10,10:9},sw=v=>{const n=posNum(v);return swp[n]!==undefined?mkNum(v,swp[n]):v};
+      gq.append(mk('🎯 Jadikan RB (utama) + RMF natural',()=>{const rb=POS.indexOf('RB'),rm=POS.indexOf('RMF');p.parameters[0]=mkNum(p.parameters[0],rb);
+        p.additional_position=p.additional_position.filter(v=>posNum(v)!==rb);
+        if(!p.additional_position.some(v=>posNum(v)===rm)){const ex=p.additional_position.find(v=>typeof v==='object'&&v&&'rawJSON' in v);p.additional_position.push(ex&&JSON.rawJSON?JSON.rawJSON(rm+'.0'):rm)}
+        setFit({9:2,12:2,4:0,8:0,11:0});autoUp(p,null);$('st').textContent=nmOf(p)+' → RB utama (+RMF natural). Tekan Simpan / Unduh.';draw()},'grid-column:1/3'));
+      gq.append(mk('↔ Tukar kiri/kanan (LB↔RB, LMF↔RMF, LWF↔RWF)',()=>{p.parameters[0]=sw(p.parameters[0]);p.additional_position=p.additional_position.map(sw);
+        autoUp(p,null);$('st').textContent='Kiri/kanan ditukar untuk '+nmOf(p)+'. Tekan Simpan / Unduh.';draw()},'grid-column:1/3;background:#0a120e;color:var(--ac);border:1px solid var(--bd)'));
+      const kl2=document.createElement('label');kl2.style.cssText='grid-column:1/3;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx)';
+      const c3=document.createElement('input');c3.type='checkbox';c3.style.width='auto';c3.checked=MIR;
+      c3.onchange=()=>{MIR=c3.checked;try{localStorage.setItem('iml_mir',MIR?'1':'0')}catch(e){}applyMir();draw()};
+      kl2.append(c3,document.createTextNode(' Balik label kiri/kanan (pakai jika di game pilihan RB tampil sebagai LB)'));gq.append(kl2);
+    }
+    {const gF=card('Kecocokan posisi (parameters[1–13]) · 2 natural, 1 playable, 0 poor');
+      const nt=document.createElement('div');nt.style.cssText='grid-column:1/3;font-size:12px;color:var(--mut)';nt.textContent='Inilah yang dipakai game untuk posisi natural/playable (additional_position diabaikan). Nama posisi hasil uji di game; tanda ? = belum pasti, tanpa nama = belum diketahui. Posisi utama (registered) tidak tampil di baris Natural.';gF.append(nt);
+      for(let i=1;i<=13;i++){if(!Array.isArray(p.parameters)||p.parameters[i]===undefined)continue;
+        const l=document.createElement('label');l.textContent='#'+i+' '+(FITL[i]||'');const sl=document.createElement('select');
+        [0,1,2].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;sl.append(o)});sl.value=String(Math.min(2,Math.max(0,+posRaw(p.parameters[i])||0)));
+        sl.onchange=()=>{setFit({[i]:+sl.value});$('st').textContent='Kecocokan #'+i+' = '+sl.value+'. Tekan Simpan / Unduh.'};l.append(sl);gF.append(l)}
+    }
+    // ---- posisi tambahan
+    let g=card('Posisi natural · utama: '+(POS[mainPos]||'?'));
+    const pr=document.createElement('div');pr.style.cssText='grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px';
+    POS.forEach((n,i)=>{if(i===mainPos)return;const on=p.additional_position.some(v=>posNum(v)===i);
+      pr.append(mk(n,()=>{const a=p.additional_position,k=a.findIndex(v=>posNum(v)===i);if(k>=0)a.splice(k,1);else{const ex=a.find(v=>typeof v==='object'&&v&&'rawJSON' in v);a.push(ex&&JSON.rawJSON?JSON.rawJSON(i+'.0'):i)}draw()},
+        'padding:8px 12px;font-size:13px;'+(on?'':'background:#0a120e;color:var(--mut);border:1px solid var(--bd)')))});
+    g.append(pr);
+    {const lb=document.createElement('label');lb.style.cssText='grid-column:1/3;margin:6px 0 0';lb.textContent='Posisi natural saat ini (ketuk ✕ untuk hapus satu)';g.append(lb);
+      const cw=document.createElement('div');cw.style.cssText='grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px';
+      if(!p.additional_position.length){const e=document.createElement('div');e.style.color='var(--mut)';e.textContent='Tidak ada.';cw.append(e)}
+      p.additional_position.forEach((v,idx)=>cw.append(mk(posTxt(v)+' ✕',()=>{p.additional_position.splice(idx,1);$('st').textContent='Posisi '+posTxt(v)+' dihapus dari '+nmOf(p)+'. Tekan Simpan / Unduh.';draw()},'padding:8px 12px;font-size:13px;background:#3a1a1a;color:#ff8f8f')));
+      g.append(cw);
+      if(p.additional_position.length)g.append(mk('🗑 Hapus semua posisi natural',()=>{if(!confirm('Hapus semua posisi natural '+nmOf(p)+'?'))return;p.additional_position=[];$('st').textContent='Semua posisi natural '+nmOf(p)+' dihapus. Tekan Simpan / Unduh.';draw()},'grid-column:1/3;background:#3a1a1a;color:#ff8f8f'))}
+    {const lb=document.createElement('label');lb.style.cssText='grid-column:1/3;margin:10px 0 0';lb.textContent='Pindahkan posisi utama (terdaftar)';g.append(lb);
+      const ms=document.createElement('select');ms.style.gridColumn='1/3';PN.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=POS[i]+' · '+n;ms.append(o)});ms.value=Number.isInteger(mainPos)?mainPos:0;g.append(ms);
+      const kl=document.createElement('label');kl.style.cssText='grid-column:1/3;display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx)';
+      const ck2=document.createElement('input');ck2.type='checkbox';ck2.style.width='auto';ck2.checked=false;kl.append(ck2,document.createTextNode(' Jadikan posisi lama sebagai natural'));g.append(kl);
+      g.append(mk('Pindahkan posisi utama',()=>{const nw=+ms.value,old=posNum(p.parameters[0]);if(nw===old)return alert('Posisi utama sudah '+POS[nw]);
+        p.parameters[0]=mkNum(p.parameters[0],nw);
+        ownFit(p,nw);
+        p.additional_position=p.additional_position.filter(v=>posNum(v)!==nw);
+        if(ck2.checked&&Number.isInteger(old)&&POS[old]&&!p.additional_position.some(v=>posNum(v)===old)){const ex=p.additional_position.find(v=>typeof v==='object'&&v&&'rawJSON' in v);p.additional_position.push(ex&&JSON.rawJSON?JSON.rawJSON(old+'.0'):old)}
+        autoUp(p,null);$('st').textContent='Posisi utama '+nmOf(p)+' → '+POS[nw]+'. Tekan Simpan / Unduh.';draw()},'grid-column:1/3'))}
+    note('Ketuk untuk menambah/mencabut. Nomor posisi diasumsikan sama dengan posisi utama (GK=0 … CF=12), belum terverifikasi di game. Isi sekarang: ['+p.additional_position.map(posRaw).join(', ')+'] = '+(p.additional_position.map(posTxt).join(', ')||'kosong'));
+    }
+    if(tab==='Skill'){
+    // ---- skill tambahan
+    let g=card('Skill tambahan');
+    const lst=document.createElement('div');lst.style.cssText='grid-column:1/3;display:flex;flex-direction:column;gap:6px';
+    if(!p.additional_skill_id.length){const e=document.createElement('div');e.style.color='var(--mut)';e.textContent='Belum ada skill tambahan.';lst.append(e)}
+    p.additional_skill_id.forEach((sid,idx)=>{const r=document.createElement('div');r.style.cssText='display:flex;gap:8px;align-items:center';
+      const t=document.createElement('span');t.style.cssText='flex:1;min-width:0';t.textContent=nm(sid)+' · ID '+sid+(SKB.has(Number(sid))?' (bawaan)':'');
+      t.title='Ketuk untuk memberi nama';t.onclick=()=>{const n=prompt('Nama untuk skill ID '+sid,SK[sid]||'');if(n!==null){if(n)SK[sid]=n;else delete SK[sid];saveSK();draw()}};
+      r.append(t,mk('✕',()=>{p.additional_skill_id.splice(idx,1);draw()},'padding:6px 12px;background:#3a1a1a;color:#ff8f8f'));lst.append(r)});
+    g.append(lst);
+    const srch=document.createElement('input');srch.placeholder='🔍 Cari skill (nama atau ID)';srch.style.gridColumn='1/3';
+    const pick=document.createElement('select');pick.style.gridColumn='1/3';
+    const fill=()=>{const q=srch.value.trim().toLowerCase();pick.innerHTML='';
+      Object.keys(SKL).map(Number).filter(id=>!p.additional_skill_id.some(v=>Number(v)===id)&&(!q||nm(id).toLowerCase().includes(q)||String(id).includes(q))).forEach(id=>{const o=document.createElement('option');o.value=id;o.textContent=nm(id)+' · '+id+(SKB.has(id)?' (bawaan)':'');pick.append(o)})};
+    srch.oninput=fill;fill();
+    g.append(srch,pick,mk('➕ Tambah skill terpilih',()=>{if(pick.value==='')return;p.additional_skill_id.push(Number(pick.value));draw()},'grid-column:1/3'));
+    const idIn=document.createElement('input'),nmIn=document.createElement('input');
+    idIn.inputMode='numeric';idIn.placeholder='ID manual (di luar daftar)';nmIn.placeholder='Nama (opsional)';
+    const w1=document.createElement('div'),w2=document.createElement('div');w1.append(idIn);w2.append(nmIn);g.append(w1,w2);
+    const addB=mk('➕ Tambah skill',()=>{const id=Number(String(idIn.value).trim());
+      if(!/^\d+$/.test(String(idIn.value).trim())||!Number.isSafeInteger(id))return alert('ID skill harus berupa angka');
+      if(p.additional_skill_id.some(v=>Number(v)===id))return alert('Skill ini sudah ada');
+      p.additional_skill_id.push(id);if(nmIn.value.trim()){SK[id]=nmIn.value.trim();saveSK()}draw()},'grid-column:1/3');
+    g.append(addB);
+    const known=new Set();players.forEach(x=>(x.p.additional_skill_id||[]).forEach(v=>known.add(Number(v))));
+    const free=[...known].filter(v=>!p.additional_skill_id.some(u=>Number(u)===v)).sort((a,b)=>a-b);
+    if(free.length){const lb=document.createElement('label');lb.style.cssText='grid-column:1/3;margin:6px 0 0';lb.textContent='Skill yang dipakai pemain lain di skuad (ketuk untuk menambah)';g.append(lb);
+      const cw=document.createElement('div');cw.style.cssText='grid-column:1/3;display:flex;flex-wrap:wrap;gap:6px';
+      free.forEach(v=>cw.append(mk(nm(v)+' · '+v,()=>{p.additional_skill_id.push(v);draw()},'padding:6px 10px;font-size:12px;background:#0a120e;color:var(--tx);border:1px solid var(--bd)')));g.append(cw)}
+    note('Daftar berisi skill ID 0–73. ID di atas 73 bisa diisi manual. Ketuk baris skill untuk mengganti namanya.');
+    // ---- salin dari pemain lain
+    g=card('Salin dari pemain lain');
+    const sel=document.createElement('select');sel.style.gridColumn='1/3';
+    players.forEach((x,i)=>{if(i===pi)return;const o=document.createElement('option');o.value=i;o.textContent='['+pk(x.p)+'] '+nmOf(x.p)+' · skill '+((x.p.additional_skill_id||[]).length)+' · posisi +'+((x.p.additional_position||[]).length);sel.append(o)});
+    g.append(sel);
+    g.append(mk('Salin skill & posisi tambahan',()=>{const o=players[+sel.value];if(!o)return;
+      p.additional_skill_id=JSON.parse(JSON.stringify(o.p.additional_skill_id||[]));
+      p.additional_position=JSON.parse(JSON.stringify(o.p.additional_position||[])).filter(v=>posNum(v)!==mainPos);
+      $('st').textContent='Skill & posisi tambahan disalin dari '+nmOf(o.p);draw()},'grid-column:1/3'));
+    }
+    // ---- data mentah
+    const dt=document.createElement('details');dt.className='card';dt.innerHTML='<summary style="cursor:pointer;color:var(--mut)">Data mentah pemain (untuk pengecekan)</summary>';
+    const ta=document.createElement('textarea');ta.readOnly=true;ta.value=JSON.stringify(p,null,1);
+    ta.style.cssText='width:100%;height:300px;margin-top:10px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font:12px/1.4 monospace';
+    dt.append(ta,mk('📋 Salin data pemain',()=>{ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){document.execCommand('copy')}$('st').textContent='Data disalin'},'width:100%;margin-top:8px'));
+    $('main').append(dt);
+  }else if(tab==='Formasi'){
+    const sd=sq.squad_data,gp=sd&&sd.squad_gameplan,mps=gp&&gp.match_plan_settings;
+    if(!(gp&&Array.isArray(gp.formation)&&gp.formation[0]&&mps&&Array.isArray(mps.order))){card('Formasi');note('Data formasi tidak ditemukan di file ini.')}
+    else{
+      const mk=(t,fn,css)=>{const b=document.createElement('button');b.textContent=t;b.style.cssText=css||'padding:9px 6px;font-size:13px';b.onclick=fn;return b};
+      const byId=new Map(players.map(x=>[String(x.p.gameplayer_id.id),x.p])),pl=sd.player_list,ord=mps.order;
+      const oOf=q=>pl.findIndex(e=>String(e.gameplayer_id.id)===pid(q));
+      const key=FM.mode?'formation_defensive':'formation_offensive',F=gp.formation[FM.set]||gp.formation[0];
+      const keys=()=>FM.sync?['formation_offensive','formation_defensive']:[key];
+      const edited=()=>{if(!Array.isArray(F.is_position_edited))return;keys().forEach(k=>{F.is_position_edited[k==='formation_offensive'?0:1]='YES'})};
+      const pAt=sl=>{const e=pl[ord[sl]];return e?byId.get(String(e.gameplayer_id.id)):null};
+      const colOf=r=>r===0?'#f5c542':r<=3?'#4da3ff':r<=8?'#3ddc84':'#ff6b6b';
+      const on='background:var(--ac);color:#0a120e;padding:9px 6px;font-size:13px';
+      let g=card('Formasi');
+      const row=document.createElement('div');row.style.cssText='grid-column:1/3;display:grid;grid-template-columns:1fr 1fr;gap:8px';
+      row.append(mk('Formasi 1',()=>{FM.set=0;draw()},FM.set===0?on:''),mk('Formasi 2',()=>{FM.set=1;draw()},FM.set===1?on:''),mk('⚔ Menyerang',()=>{FM.mode=0;draw()},FM.mode===0?on:''),mk('🛡 Bertahan',()=>{FM.mode=1;draw()},FM.mode===1?on:''));g.append(row);
+      const lb=document.createElement('label');lb.style.cssText='grid-column:1/3;display:flex;gap:8px;align-items:center;font-size:13px';const cb=document.createElement('input');cb.type='checkbox';cb.checked=FM.sync;cb.onchange=()=>{FM.sync=cb.checked};lb.append(cb,'Samakan posisi mode menyerang & bertahan saat mengubah');g.append(lb);
+      const pw=document.createElement('div');pw.style.cssText='grid-column:1/3;position:relative;width:100%;max-width:440px;margin:0 auto;aspect-ratio:68/105;border-radius:12px;background:repeating-linear-gradient(0deg,#1f6b3a 0 9.09%,#237a42 9.09% 18.18%);border:2px solid #cfe9d6;touch-action:none;user-select:none;overflow:hidden';
+      pw.innerHTML='<div style="position:absolute;left:0;right:0;top:50%;border-top:2px solid #cfe9d655"></div><div style="position:absolute;left:35%;width:30%;top:42%;height:16%;border:2px solid #cfe9d655;border-radius:50%"></div><div style="position:absolute;left:20%;right:20%;top:0;height:16%;border:2px solid #cfe9d655;border-top:0"></div><div style="position:absolute;left:20%;right:20%;bottom:0;height:16%;border:2px solid #cfe9d655;border-bottom:0"></div><div style="position:absolute;right:8px;top:6px;font-size:10px;color:#cfe9d6aa">↑ arah serang</div>';
+      (F[key]||[]).slice(0,11).forEach((r,i)=>{
+        const q=pAt(i),role=posNum(r.role),sel=FM.sel===i,col=colOf(role);
+        const n=document.createElement('div');n.style.cssText='position:absolute;left:'+(r.position_y/104*100)+'%;top:'+((1-r.position_x/52)*100)+'%;transform:translate(-50%,-50%);width:70px;text-align:center;cursor:grab;z-index:'+(sel?3:2);
+        n.innerHTML='<div style="font-size:10px;font-weight:700;color:'+col+';text-shadow:0 1px 2px #000">'+(POS[role]||'?')+(mps.captain===i?' ©':'')+'</div><div style="position:relative;width:46px;height:46px;margin:0 auto;border-radius:50%;background:#0a120e;border:3px solid '+(sel?'#c6ff3d':col)+'"><div style="width:40px;height:40px;border-radius:50%;overflow:hidden;pointer-events:none">'+(q?av(q,40):'')+'</div><span style="position:absolute;right:-9px;bottom:-4px;background:#e8c35a;color:#111;font-size:10px;font-weight:800;border-radius:4px;padding:0 3px">'+(q?(q._overall||''):'')+'</span></div><div style="font-size:10px;line-height:1.15;color:#fff;text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(q?nmOf(q):'-')+'</div>';
+        n.onpointerdown=ev=>{ev.preventDefault();n.setPointerCapture(ev.pointerId);const rc=pw.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY;let mv=false,nx,ny;
+          n.onpointermove=e=>{if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>6)mv=true;if(!mv)return;ny=Math.round(Math.min(98,Math.max(6,(e.clientX-rc.left)/rc.width*104)));nx=Math.round(Math.min(50,Math.max(2,(1-(e.clientY-rc.top)/rc.height)*52)));n.style.left=ny/104*100+'%';n.style.top=(1-nx/52)*100+'%'};
+          n.onpointerup=()=>{n.onpointermove=n.onpointerup=null;if(mv&&nx!==undefined){keys().forEach(k=>{const z=F[k][i];if(z){z.position_x=nx;z.position_y=ny}});edited();$('st').textContent='Posisi diubah. Tekan Simpan / Unduh.'}
+            if(!mv&&FM.pick!==null){const j=ord.indexOf(FM.pick),cur=ord[i];if(j>=0)ord[j]=cur;ord[i]=FM.pick;FM.pick=null;FM.sel=i;$('st').textContent='Pemain cadangan masuk ke formasi. Tekan Simpan / Unduh.'}
+            else FM.sel=(!mv&&FM.sel===i)?null:i;draw()}};
+        pw.append(n)});
+      g.append(pw);
+      note('Tap pemain untuk memilih, tahan lalu geser untuk memindah posisinya.');
+      {const bo=[];ord.forEach((o,sl)=>{if(sl>=11&&o!==255&&pl[o])bo.push(o)});const inO=new Set(ord.filter(o=>o!==255));players.forEach(x=>{const o=oOf(x.p);if(o>=0&&!inO.has(o))bo.push(o)});
+        const bg=card('Cadangan ('+bo.length+')');
+        const wrap=document.createElement('div');wrap.style.cssText='grid-column:1/3;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px';
+        bo.forEach(o=>{const q=byId.get(String(pl[o].gameplayer_id.id));if(!q)return;const m=posNum(q.parameters[0]),act=FM.pick===o,c=document.createElement('div');
+          c.style.cssText='background:#0a120e;border:2px solid '+(act?'var(--ac)':'var(--bd)')+';border-radius:12px;padding:8px 4px;text-align:center;cursor:pointer';
+          c.innerHTML='<div style="position:relative;width:46px;height:46px;margin:0 auto 4px"><div style="width:46px;height:46px;border-radius:50%;overflow:hidden">'+av(q,46)+'</div><span style="position:absolute;right:-8px;bottom:-4px;background:#e8c35a;color:#111;font-size:10px;font-weight:800;border-radius:4px;padding:0 3px">'+(q._overall||'')+'</span></div><div style="font-size:10px;font-weight:700;color:'+colOf(m)+'">'+(POS[m]||'?')+'</div><div style="font-size:11px;line-height:1.15">'+esc(nmOf(q))+'</div>';
+          c.onclick=()=>{if(FM.sel!==null&&pAt(FM.sel)){const j=ord.indexOf(o),cur=ord[FM.sel];if(j>=0)ord[j]=cur;ord[FM.sel]=o;FM.pick=null;$('st').textContent=nmOf(q)+' masuk ke slot '+(FM.sel+1)+'. Tekan Simpan / Unduh.'}else FM.pick=(FM.pick===o?null:o);draw()};wrap.append(c)});
+        bg.append(wrap);note(FM.pick!==null?'Cadangan dipilih. Sekarang ketuk pemain di lapangan yang mau digantikan.':'Cara pindah: pilih slot di lapangan lalu ketuk cadangan, atau ketuk cadangan dulu (pilih slot terpilih dilepas dengan ketuk pemainnya lagi) lalu ketuk pemain di lapangan.')}
+      // ---- pemain terpilih
+      if(FM.sel!==null&&pAt(FM.sel)){
+        const i=FM.sel,q=pAt(i);g=card('Slot '+(i+1)+' · '+nmOf(q));
+        {const w=document.createElement('div'),l=document.createElement('label'),sl=document.createElement('select');l.textContent='Peran/posisi slot';POS.forEach((n,k)=>{const o=document.createElement('option');o.value=k;o.textContent=n+' · '+PN[k];sl.append(o)});sl.value=posNum(F[key][i].role);sl.onchange=()=>{keys().forEach(k=>{if(F[k][i])F[k][i].role=+sl.value});edited();draw()};w.append(l,sl);g.append(w)}
+        {const w=document.createElement('div'),l=document.createElement('label'),sl=document.createElement('select');l.textContent='Pemain di slot ini';players.slice().sort((a,b)=>(b.p._overall||0)-(a.p._overall||0)).forEach(x=>{const o=document.createElement('option');o.value=oOf(x.p);const sli=ord.indexOf(oOf(x.p));o.textContent=nmOf(x.p)+' · '+(POS[posNum(x.p.parameters[0])]||'?')+' · '+(x.p._overall||'')+(sli>=0&&sli<11?' (main)':'');sl.append(o)});sl.value=ord[i];
+          sl.onchange=()=>{const nO=+sl.value,cur=ord[i],j=ord.indexOf(nO);if(j>=0)ord[j]=cur;ord[i]=nO;draw()};w.append(l,sl);g.append(w)}
+        const r2=document.createElement('div');r2.style.cssText='grid-column:1/3;display:flex;gap:8px';r2.append(mk('© Jadikan kapten',()=>{mps.captain=i;draw()},'flex:1;padding:10px 8px;font-size:13px'));g.append(r2);
+      }
+      // ---- preset formasi
+      const PRE={'4-3-3':[[0,3,52],[2,13,16],[1,11,42],[1,11,62],[3,13,88],[4,22,52],[5,28,36],[5,28,68],[9,42,18],[10,42,86],[12,47,52]],
+        '4-4-2':[[0,3,52],[2,13,16],[1,11,42],[1,11,62],[3,13,88],[6,31,16],[5,28,42],[5,28,62],[7,31,88],[12,45,42],[12,45,62]],
+        '4-2-3-1':[[0,3,52],[2,13,16],[1,11,42],[1,11,62],[3,13,88],[4,22,42],[4,22,62],[9,34,18],[8,34,52],[10,34,86],[12,47,52]],
+        '3-5-2':[[0,3,52],[1,11,32],[1,11,52],[1,11,72],[6,28,12],[4,22,52],[5,27,38],[5,27,66],[7,28,92],[12,45,42],[12,45,62]],
+        '3-4-3':[[0,3,52],[1,11,32],[1,11,52],[1,11,72],[6,28,16],[5,28,42],[5,28,62],[7,28,88],[9,42,18],[12,47,52],[10,42,86]],
+        '5-3-2':[[0,3,52],[2,18,10],[1,11,34],[1,11,52],[1,11,70],[3,18,94],[5,26,36],[4,22,52],[5,26,68],[12,45,42],[12,45,62]]};
+      g=card('Ganti formasi');
+      const ps=document.createElement('select');ps.style.gridColumn='1/3';Object.keys(PRE).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k;ps.append(o)});g.append(ps);
+      const lb2=document.createElement('label');lb2.style.cssText='grid-column:1/3;display:flex;gap:8px;align-items:center;font-size:13px';const cb2=document.createElement('input');cb2.type='checkbox';cb2.checked=true;lb2.append(cb2,'Susun ulang 11 pemain terbaik sesuai posisi');g.append(lb2);
+      g.append(mk('Terapkan formasi',()=>{
+        const L=PRE[ps.value],K=['formation_offensive','formation_defensive'];
+        K.forEach(k=>{F[k]=L.map(a=>({role:a[0],position_x:a[1],position_y:a[2]}))});
+        if(Array.isArray(F.is_position_edited))F.is_position_edited=['YES','YES'];
+        if(cb2.checked){const used=new Set(),ni=[];const sc=(o,role)=>{const e=pl[o],q=e&&byId.get(String(e.gameplayer_id.id));if(!q)return -1e9;const m=posNum(q.parameters[0]),ad=(q.additional_position||[]).map(posNum);return (m===role?3000:ad.includes(role)?2000:0)+(m===0&&role!==0?-5000:0)+(Number(q._overall)||0)};
+          L.forEach(a=>{let best=-1,bs=-1e12;ord.forEach(o=>{if(o===255||used.has(o))return;const v=sc(o,a[0]);if(v>bs){bs=v;best=o}});used.add(best);ni.push(best)});
+          const rest=ord.filter(o=>o!==255&&!used.has(o));const len=ord.length;ord.splice(0,len,...ni,...rest);while(ord.length<len)ord.push(255)}
+        FM.sel=null;$('st').textContent='Formasi '+ps.value+' diterapkan. Tekan Simpan / Unduh.';draw()},'grid-column:1/3;padding:11px 8px;font-size:14px'));
+      note('Perubahan formasi memakai Formasi '+(FM.set+1)+'. Susunan pemain berlaku untuk kedua formasi (urutan pemain bersama).');
+    }
+  }else if(tab==='Tambah'){
+    const pl=sq.squad_data.player_list;
+    if(!draft||draftSrc!==pi){draft=P(JSON.stringify(p));draftSrc=pi;dm={id:'',nama:'',negara:'',klub:'',harga:0};draft._iml_ca=draft._iml_ca||{};draft._iml_contract=draft._iml_contract||{wage:0,until:1};draft.level_info=draft.level_info||{};base.set(draft,snap(draft))}
+    const d=draft;
+    let g=card('Pemain baru (isi sesuai efootbase)');
+    fld(g,'ID pemain',dm,'id',true);fld(g,'Nama pemain',dm,'nama',true);fld(g,'Negara',dm,'negara',true).nextSibling.setAttribute('list','dl_nat');fld(g,'Klub',dm,'klub',true).nextSibling.setAttribute('list','dl_club');
+    {const w=document.createElement('div'),l=document.createElement('label'),sl=document.createElement('select');l.textContent='Posisi';
+      PN.forEach((n,i)=>{const o=document.createElement('option');o.value=i;o.textContent=POS[i]+' · '+n;sl.append(o)});sl.value=d.parameters[0];sl.onchange=()=>{d.parameters[0]=+sl.value;autoUp(d,ovD,typeof caD!=='undefined'?caD:null,typeof paD!=='undefined'?paD:null)};w.append(l,sl);g.append(w)}
+    const ovD=fld(g,'Overall',d,'_overall',false,()=>onOvr(d,typeof caD!=='undefined'?caD:null,typeof paD!=='undefined'?paD:null)).nextSibling;autoBox(g);fld(g,'Umur (param 46)',d.parameters,46);
+    fld(g,'Tinggi cm (47)',d.parameters,47);fld(g,'Berat kg (48)',d.parameters,48);
+    fld(g,'Harga (€ juta)',dm,'harga');
+    g=card('Kemampuan & kontrak');
+    const rb=()=>base.set(d,snap(d));const caD=fld(g,'CA',d._iml_ca,'ca',false,rb).nextSibling,paD=fld(g,'PA',d._iml_ca,'pa',false,rb).nextSibling;
+    fld(g,'Gaji/minggu (€ ribu)',d._iml_contract,'wage');fld(g,'Berakhir musim ke-',d._iml_contract,'until');
+    attrCards(d.parameters,()=>autoUp(d,ovD,caD,paD));
+    note('Isi angka-angka di atas dengan data dari efootbase. Nilai awal disalin dari pemain terpilih. Tanda ? pada nama atribut = urutan dugaan.');
+    const bt=document.createElement('button');bt.textContent='➕ Tambah ke skuad';bt.style.cssText='width:100%;margin:6px 0';
+    bt.onclick=()=>{
+      const sid=String(dm.id).trim(),id=Number(sid);
+      if(!/^\d+$/.test(sid)||!Number.isSafeInteger(id))return alert('ID harus berupa angka (maks 15 digit)');
+      if(players.some(x=>x.p.gameplayer_id.id===id))return alert('ID ini sudah ada di skuad');
+      const c=P(JSON.stringify(d)),tr=players[pi].r;base.set(c,base.get(d)||snap(c));
+      const serial=Math.max(...players.map(x=>Number(x.r[1])))+1;
+      let un=1;const used=new Set(pl.map(e=>e.uniform_number));while(used.has(un))un++;
+      c.gameplayer_id={id,serial};if(dm.nama){NM[String(id)]=dm.nama;saveNM()}if(String(dm.negara).trim())NAT[String(id)]=String(dm.negara).trim();if(String(dm.klub).trim())CLB[String(id)]=String(dm.klub).trim();saveOR();c.uniform_number=un;c.name=c.name_en=c.player_name=dm.nama||('Pemain '+id);
+      pl.push({gameplayer_id:{id,serial},uniform_number:un});
+      players.push({r:[id,serial,'',tr[3],tr[4]],p:c});
+      growth.pot[String(id)]=JSON.parse(JSON.stringify(growth.pot[String(p.gameplayer_id.id)]||{gap0:0,score0:0,ladder:0,n:0,fit:1}));
+      fin.budget=Math.round(((Number(fin.budget)||0)-(Number(dm.harga)||0))*100)/100;
+      pf='Semua';pi=players.length-1;draft=null;
+      $('st').textContent='✔ '+c.name+' masuk skuad (nomor '+un+', total '+players.length+'). Tekan Simpan / Unduh agar masuk ke file.';tab='Potensi';draw();window.scrollTo(0,0)};
+    $('main').append(bt);
+  }else{
+    p._iml_contract=p._iml_contract||{wage:0,until:1};const g=card('Kontrak');
+    fld(g,'Gaji/minggu (€ ribu)',p._iml_contract,'wage');fld(g,'Berakhir musim ke-',p._iml_contract,'until');
+  }
+}
+draw();
+</script></body></html>
