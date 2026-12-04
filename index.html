@@ -226,7 +226,8 @@ function findName(o,d){if(!o||typeof o!=='object'||d>2)return '';
   for(const k of Object.keys(o)){const v=o[k];if(typeof v==='string'&&v.trim()&&/name/i.test(k)&&!/team|club|file|country|nation/i.test(k))return v.trim()}
   for(const k of Object.keys(o)){if(/parameters|_iml|level|growth/i.test(k))continue;const r=findName(o[k],d+1);if(r)return r}return ''}
 function nmOf(q){const id=pid(q);return NM[id]||findName(q,0)||('Pemain #'+id)}
-const av=(q,z)=>{const u=PH[pid(q)];return '<span class="av" style="width:'+z+'px;height:'+z+'px;font-size:'+Math.round(z*.38)+'px">'+(u?'<img src="'+esc(u)+'" onerror="this.remove()">':esc(pk(q)))+'</span>'};
+const pesdbImg=q=>'https://pesdb.net/assets/img/card/f'+pid(q)+'.png';
+const av=(q,z)=>{const own=PH[pid(q)],u=own||pesdbImg(q);return '<span class="av" style="position:relative;width:'+z+'px;height:'+z+'px;font-size:'+Math.round(z*.38)+'px">'+esc(pk(q))+'<img loading="lazy" referrerpolicy="no-referrer" src="'+esc(u)+'" style="position:absolute;inset:0;'+(own?'':'object-position:50% 12%;transform:scale(1.5);transform-origin:50% 20%;')+'" onerror="this.remove()"></span>'};
 let CLG={};try{CLG=JSON.parse(localStorage.getItem('iml_clublogo')||'{}')}catch(e){}
 const saveCLG=()=>{try{localStorage.setItem('iml_clublogo',JSON.stringify(CLG))}catch(e){alert('Penyimpanan penuh, logo tidak tersimpan.')}};
 const ck=n=>String(n||'').trim().toLowerCase();
