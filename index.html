@@ -278,10 +278,11 @@ function mirror(){if(!_rdy)return;clearTimeout(_mt);_mt=setTimeout(()=>{if(!Obje
 function mergeData(o,over){let n=0;[['nm',NM],['nat',NAT],['club',CLB],['ph',PH]].forEach(([k,M])=>{if(o&&o[k])Object.keys(o[k]).forEach(i=>{if(o[k][i]&&(over||!M[i])){M[i]=o[k][i];if(k==='nm')n++}})});saveNM();saveOR();try{localStorage.setItem('iml_ph',JSON.stringify(PH))}catch(e){}return n}
 async function restoreBackup(){try{try{mergeData(JSON.parse(document.getElementById('defnm').textContent),false)}catch(e){}}catch(e){}try{const s=await idbGet('names');if(s){const n=mergeData(JSON.parse(s),false);if(n&&players&&players.length)draw()}}catch(e){}finally{_rdy=true;mirror()}}
 function namesCsv(){const ks=[...new Set([...Object.keys(NM),...Object.keys(NAT),...Object.keys(CLB)])].filter(k=>/^\d+$/.test(k));const cl=v=>String(v||'').replace(/[,;\t\r\n]+/g,' ').trim();return ks.map(k=>[k,cl(NM[k]),cl(NAT[k]),cl(CLB[k])].join(',').replace(/,+$/,'')).join('\n')}
-function parseNames(txt){let n=0;txt=String(txt||'').trim();if(txt[0]==='{'){try{return mergeData(JSON.parse(txt),true)}catch(e){}}
+function parseNames(txt){let n=0;txt=String(txt||'').split(/\r?\n/).map(urlLine).join('\n').trim();if(txt[0]==='{'){try{return mergeData(JSON.parse(txt),true)}catch(e){}}
   txt.split(/\r?\n/).forEach(l=>{l=l.trim();let pt;if(/[,;\t]/.test(l))pt=l.split(/[,;\t]/).map(v=>v.trim());else{const m=l.match(/^(\d+)\s+(.+)$/);if(!m)return;pt=[m[1],m[2].trim()]}
     const id=pt[0];if(!/^\d+$/.test(id))return;if(pt[1])NM[id]=pt[1];if(pt[2])NAT[id]=pt[2];if(pt[3])CLB[id]=pt[3];n++});
   saveNM();saveOR();return n}
+function urlLine(l){const m=String(l).match(/players\/([^\/?#\s]+?)-(\d{5,})/i);if(!m)return l;let n;try{n=decodeURIComponent(m[1])}catch(e){n=m[1]}n=n.split('-').filter(Boolean).map(w=>w[0].toUpperCase()+w.slice(1)).join(' ');return m[2]+','+n}
 function dlText(name,txt){try{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
 const NEG={Indonesia:'ID',Malaysia:'MY',Thailand:'TH',Vietnam:'VN',Singapura:'SG',Filipina:'PH',Jepang:'JP','Korea Selatan':'KR',Tiongkok:'CN',Australia:'AU','Arab Saudi':'SA',Iran:'IR',Irak:'IQ',Qatar:'QA',Uzbekistan:'UZ',Yordania:'JO',
  Inggris:'🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',Skotlandia:'🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',Wales:'🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}','Irlandia Utara':'GB',Irlandia:'IE',
@@ -372,9 +373,9 @@ function picker(){
       r.onclick=()=>{pi=i;draw()};lst.append(r)})};
   s.oninput=fill;fill();d2.append(s,lst);
   const dt=document.createElement('details');dt.style.marginTop='10px';dt.innerHTML='<summary style="cursor:pointer;color:var(--mut);font-size:13px">Isi nama, negara &amp; klub massal (ID,Nama,Negara,Klub)</summary>';
-  const ta=document.createElement('textarea');ta.placeholder='Satu pemain per baris, contoh:\n123456789,Bruno Fernandes,Portugal,Manchester United\n987654321,Casemiro,Brasil\n555555555,,Jepang,Celtic\n(kolom kosong = tidak diubah)';ta.style.cssText='width:100%;height:110px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font-size:14px';
+  const ta=document.createElement('textarea');ta.placeholder='Satu pemain per baris. Boleh juga tempel tautan pesdb (Copy Player Link), contoh:\nhttps://pesdb.net/efootball/players/anthony-gordon-106802683434011\n123456789,Bruno Fernandes,Portugal,Manchester United\n987654321,Casemiro,Brasil\n555555555,,Jepang,Celtic\n(kolom kosong = tidak diubah)';ta.style.cssText='width:100%;height:110px;margin-top:8px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font-size:14px';
   const bb=document.createElement('button');bb.textContent='Terapkan nama';bb.style.cssText='width:100%;margin-top:8px';
-  bb.onclick=()=>{let n=0;ta.value.split(/\n/).forEach(l=>{l=l.trim();let pt;if(/[,;\t]/.test(l))pt=l.split(/[,;\t]/).map(v=>v.trim());else{const m=l.match(/^(\d+)\s+(.+)$/);if(!m)return;pt=[m[1],m[2].trim()]}
+  bb.onclick=()=>{let n=0;ta.value=ta.value.split(/\n/).map(urlLine).join('\n');ta.value.split(/\n/).forEach(l=>{l=l.trim();let pt;if(/[,;\t]/.test(l))pt=l.split(/[,;\t]/).map(v=>v.trim());else{const m=l.match(/^(\d+)\s+(.+)$/);if(!m)return;pt=[m[1],m[2].trim()]}
     const id=pt[0];if(!/^\d+$/.test(id)||!players.some(x=>pid(x.p)===id))return;if(pt[1])NM[id]=pt[1];if(pt[2])NAT[id]=pt[2];if(pt[3])CLB[id]=pt[3];n++});
     saveNM();saveOR();$('st').textContent='Data diterapkan: '+n+' pemain';draw()};
   const be=document.createElement('button');be.textContent='Tampilkan daftar nama, negara & klub tersimpan';be.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';be.onclick=()=>{ta.value=players.map(x=>pid(x.p)).filter(k=>NM[k]||NAT[k]||CLB[k]).map(k=>[k,NM[k]||'',NAT[k]||'',CLB[k]||''].join(',').replace(/,+$/,'')).join('\n');ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){}};
@@ -390,30 +391,36 @@ function picker(){
   const fi=document.createElement('input');fi.type='file';fi.accept='.txt,.csv,.json,text/plain,application/json';fi.style.display='none';
   fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;try{const n=parseNames(await f.text());$('st').textContent='Nama diimpor: '+n+' baris';draw()}catch(e){alert('Gagal impor: '+e.message)}fi.value=''};
   bi.onclick=()=>fi.click();
-  const bp=document.createElement('button');bp.textContent='🌐 Ambil nama dari pesdb.net (yang belum bernama)';bp.style.cssText='width:100%;margin-top:8px;background:var(--ac);color:#0a120e;font-weight:700';
+  const bp=document.createElement('button');bp.textContent='🌐 Ambil nama dari efhub.com (yang belum bernama)';bp.style.cssText='width:100%;margin-top:8px;background:var(--ac);color:#0a120e;font-weight:700';
   bp.onclick=async()=>{
     const L=players.map(x=>pid(x.p)).filter(id=>/^\d+$/.test(id)&&!NM[id]);
     if(!L.length){$('st').textContent='Semua pemain di save ini sudah bernama.';return}
-    bp.disabled=true;let ok=0,fail=0,blocked=0,done=0,stop=false;
+    bp.disabled=true;let ok=0,fail=0,err=0,done=0,stop=false,good=-1,via='';
+    const FX=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+    const fetchTxt=async u=>{const order=good>=0?[good].concat([0,1,2].filter(x=>x!==good)):[0,1,2];
+      for(const i of order){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);const r=await fetch(FX[i](u),{signal:c.signal});clearTimeout(to);
+        if(r.ok){const h=await r.text();if(h&&h.length>500){good=i;via=i?'perantara':'langsung';return h}}}catch(e){}}return null};
     const get=async id=>{
-      for(const u of ['https://pesdb.net/efootball/players/x-'+id,'https://pesdb.net/efootball/players/'+id]){
-        try{const r=await fetch(u);if(!r.ok)continue;const h=await r.text();
-          if(h.indexOf(id)<0)continue;
-          const d=new DOMParser().parseFromString(h,'text/html'),n=(d.querySelector('h1')||{}).textContent;
-          if(!n||!n.trim())continue;
-          const na=d.querySelector('a[href*="nationality_id="]'),cl=d.querySelector('a[href*="team_id="]');
-          NM[id]=n.trim();if(na&&!NAT[id])NAT[id]=na.textContent.trim();if(cl&&!CLB[id])CLB[id]=cl.textContent.trim();return true
-        }catch(e){if(e instanceof TypeError)blocked++}
-      }return false};
+      const h=await fetchTxt('https://efhub.com/players/'+id);
+      if(!h){err++;return false}
+      if(h.indexOf(id)<0)return false;
+      const d=new DOMParser().parseFromString(h,'text/html');
+      let n=((d.querySelector('h1')||{}).textContent||'').trim();
+      if(!n)n=(d.title||'').replace(/\s*[|—-]\s*(\d+\s*OVR\s*\|\s*)?eFHUB.*$/i,'').trim();
+      if(!n)return false;
+      const em=[...d.querySelectorAll('img')].find(i=>/Emblem\/e_/.test(i.getAttribute('src')||'')&&i.getAttribute('alt'));
+      NM[id]=n;if(em&&!CLB[id])CLB[id]=em.getAttribute('alt').trim();return true};
     const worker=async()=>{while(!stop&&L.length){const id=L.shift();const r=await get(id);done++;if(r)ok++;else fail++;
-      $('st').textContent='pesdb: '+ok+' nama didapat, '+fail+' gagal ('+done+' diproses)';
-      if(!ok&&blocked>=3){stop=true}}};
+      $('st').textContent='efhub: '+ok+' nama didapat, '+fail+' gagal ('+done+' diproses)';
+      if(!ok&&err>=3)stop=true}};
     await Promise.all([worker(),worker(),worker()]);
     saveNM();saveOR();bp.disabled=false;
-    if(stop)alert('pesdb.net tidak bisa diakses dari aplikasi ini (kemungkinan diblokir aturan CORS di WebView/browser).\n\nCara lain: buka pesdb.net/efootball di Chrome, catat nama untuk tiap ID, lalu tempel di kotak "ID,Nama,Negara,Klub" dan tekan Terapkan nama.');
-    else $('st').textContent='Selesai: '+ok+' nama didapat dari pesdb, '+fail+' tidak ketemu.';
+    if(stop)alert('efhub.com tidak bisa diakses dari aplikasi ini (diblokir WebView atau koneksi), juga lewat perantara.\n\nCara lain: isi nama manual lewat kotak "ID,Nama" lalu tekan Terapkan nama, atau kirim daftar ID ke Claude untuk ditanam ke APK.');
+    else $('st').textContent='Selesai: '+ok+' nama didapat (cara '+via+'), '+fail+' tidak ketemu.';
     draw()};
-  dt.append(stat,bp,ta,bb,be,bx,bi,fi,ba);dt.className='sec';dt.querySelector('summary').style.padding='12px 0';
+  const bq=document.createElement('button');bq.textContent='📋 Daftar ID yang belum bernama';bq.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';
+  bq.onclick=()=>{const s=players.map(x=>pid(x.p)).filter(id=>!NM[id]).map(id=>id+',').join('\n');ta.value=s;ta.focus();try{navigator.clipboard.writeText(s)}catch(e){}$('st').textContent='Isi nama di belakang koma, atau ganti barisnya dengan tautan pesdb, lalu tekan Terapkan nama.'};
+  dt.append(stat,bp,bq,ta,bb,be,bx,bi,fi,ba);dt.className='sec';dt.querySelector('summary').style.padding='12px 0';
   c.className='';c.append(d2,d1,dt);
   $('main').append(top);$('main').append(c);
   setTimeout(()=>{const o=lst.querySelector('.on');if(o)lst.scrollTop=o.offsetTop-lst.offsetTop-60},0);
