@@ -49,6 +49,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
+        s.setAllowUniversalAccessFromFileURLs(true);
         web.addJavascriptInterface(new Bridge(), "Android");
         web.setWebViewClient(new WebViewClient() {
             @Override
@@ -127,6 +128,27 @@ public class MainActivity extends Activity {
     private void toast(final String t) {
         runOnUiThread(() -> Toast.makeText(MainActivity.this, t, Toast.LENGTH_LONG).show());
     }
+    @JavascriptInterface
+public void fetch(final String id, final String url) {
+    new Thread(() -> {
+        String res = null;
+        try {
+            java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(12000);
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 12) Chrome/120 Mobile Safari/537.36");
+            java.io.InputStream in = c.getResponseCode() < 400 ? c.getInputStream() : c.getErrorStream();
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[8192];
+            int n;
+            while ((n = in.read(buf)) > 0) bo.write(buf, 0, n);
+            res = bo.toString("UTF-8");
+        } catch (Exception e) {}
+        final String js = "window.__imlCb(" + org.json.JSONObject.quote(id) + ","
+            + (res == null ? "null" : org.json.JSONObject.quote(res)) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(js, null));
+    }).start();
+}
 
     private class Bridge {
         @JavascriptInterface
