@@ -69,30 +69,92 @@ const $=id=>document.getElementById(id);
 let lastName='',lastBlob=null,draft=null,draftSrc=-1,dm={},mkt=[],mktName='',sq,D,fin,coach,growth,players=[],pi=0,tab='Rating',gz=true,fname='save.imlsave';
 const rev=(k,v,c)=>(typeof v==='number'&&c&&JSON.rawJSON&&((!Number.isSafeInteger(v)&&/^-?\d+$/.test(c.source))||/^-?\d+\.0+$/.test(c.source)))?JSON.rawJSON(c.source):v;
 const P=s=>JSON.parse(s,rev);
+const FLT=new WeakMap();
+function floatsToNum(o,skip){
+  if(!o||typeof o!=='object'||('rawJSON' in o))return;
+  for(const k of Object.keys(o)){
+    if(skip&&skip.indexOf(k)>-1)continue;
+    const v=o[k];
+    if(v&&typeof v==='object'){
+      if('rawJSON' in v){if(/^-?\d+\.0+$/.test(v.rawJSON)){const n=Number(v.rawJSON);if(Number.isSafeInteger(n)){o[k]=n;let st=FLT.get(o);if(!st){st=new Set();FLT.set(o,st)}st.add(k)}}}
+      else floatsToNum(v,skip);
+    }
+  }
+}
+const _js=JSON.stringify;
+JSON.stringify=function(v,r,sp){if(r==null&&JSON.rawJSON)return _js.call(JSON,v,function(k,val){const st=FLT.get(this);if(st&&st.has(k)&&typeof val==='number'&&Number.isInteger(val)&&Math.abs(val)<1e15)return JSON.rawJSON(val+'.0');return val},sp);return _js.apply(JSON,arguments)};
+const sv0=v=>(v&&typeof v==='object'&&'rawJSON' in v)?v.rawJSON:v;
 async function pipe(buf,Stream,fmt){return new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new Stream(fmt))).arrayBuffer())}
+let badRows=[],sqIdx=0;
+const PS=(t,d)=>{try{return P(t)}catch(e){return d}};
+const PR=t=>{if(t&&typeof t==='object')return t;try{return P(t)}catch(e){try{return P(String(t).replace(/:\s*(-?Infinity|NaN)\b/g,':null'))}catch(e2){return null}}};
+const catU8=cs=>{let n=0;cs.forEach(c=>n+=c.length);const o=new Uint8Array(n);let q=0;cs.forEach(c=>{o.set(c,q);q+=c.length});return o};
+async function inflateSoft(buf,fmt){
+  const ds=new DecompressionStream(fmt),w=ds.writable.getWriter(),r=ds.readable.getReader(),cs=[];let err=null;
+  const wp=(async()=>{try{await w.write(buf);await w.close()}catch(e){err=err||e}})();
+  try{for(;;){const x=await r.read();if(x.done)break;cs.push(x.value)}}catch(e){err=e}
+  try{await wp}catch(e){}
+  return {data:catU8(cs),err};
+}
+async function unpack(b,log){
+  const first=u=>{let i=0;while(i<u.length&&(u[i]<=32||u[i]===0xEF||u[i]===0xBB||u[i]===0xBF))i++;return u[i]};
+  if(b[0]===0x1f&&b[1]===0x8b){const r=await inflateSoft(b,'gzip');log.push('gzip'+(r.err?' (peringatan: '+r.err.message+')':''));if(r.data.length)return {raw:r.data,gz:true}}
+  if(b[0]===0x78){const r=await inflateSoft(b,'deflate');log.push('zlib'+(r.err?' (peringatan: '+r.err.message+')':''));if(r.data.length)return {raw:r.data,gz:false}}
+  if(first(b)===0x7b){log.push('JSON teks');return {raw:b,gz:false}}
+  try{const txt=new TextDecoder().decode(b).replace(/\s+/g,'');if(txt.length>16&&/^[A-Za-z0-9+/=_-]+$/.test(txt)){const bin=atob(txt.replace(/-/g,'+').replace(/_/g,'/'));log.push('base64');return unpack(Uint8Array.from(bin,c=>c.charCodeAt(0)),log)}}catch(e){}
+  for(let i=1;i<64;i++){if(b[i]===0x1f&&b[i+1]===0x8b){const r=await inflateSoft(b.subarray(i),'gzip');if(r.data.length){log.push('gzip@'+i);return {raw:r.data,gz:true}}}}
+  const r=await inflateSoft(b,'deflate-raw');if(r.data.length){log.push('deflate-raw');return {raw:r.data,gz:false}}
+  log.push('format tidak dikenali');return {raw:b,gz:false};
+}
+function parseSoft(text,log){
+  text=text.replace(/^\uFEFF/,'').replace(/\u0000+$/,'');
+  try{return P(text)}catch(e1){
+    let t=text;const end=t.lastIndexOf('}');if(end>0&&end<t.length-1)t=t.slice(0,end+1);
+    t=t.replace(/:\s*(-?Infinity|NaN)\b/g,':null');
+    try{const d=P(t);log.push('JSON diperbaiki otomatis');return d}catch(e2){
+      const m=/position (\d+)/.exec(e1.message);let ctx='';if(m){const n=+m[1];ctx='\nKonteks: '+JSON.stringify(text.slice(Math.max(0,n-80),n+80))}
+      e1.message+=ctx;throw e1}
+  }
+}
+function showDiag(t){const m=$('main');m.innerHTML='';const c=document.createElement('div');c.className='card';c.innerHTML='<h3>Gagal membaca file</h3>';
+  const ta=document.createElement('textarea');ta.readOnly=true;ta.value=t;ta.style.cssText='width:100%;height:220px;padding:10px;border-radius:10px;border:1px solid var(--bd);background:#0a120e;color:var(--tx);font:12px/1.4 monospace;margin-bottom:8px';
+  const bt=document.createElement('button');bt.textContent='📋 Salin info error';bt.style.width='100%';bt.onclick=()=>{ta.select();try{navigator.clipboard.writeText(t)}catch(e){document.execCommand('copy')}$('st').textContent='Info error disalin'};
+  c.append(ta,bt);m.append(c)}
 $('f').onchange=async e=>{
   const file=e.target.files[0];if(!file)return;
+  const log=[];let b=null;
   try{
-    const b=new Uint8Array(await file.arrayBuffer());
-    gz=b[0]===0x1f&&b[1]===0x8b;
-    const raw=gz?await pipe(b,DecompressionStream,'gzip'):b;
-    D=P(new TextDecoder().decode(raw));
+    $('st').textContent='Membaca '+file.name+' ('+(file.size/1048576).toFixed(1)+' MB)…';
+    b=new Uint8Array(await file.arrayBuffer());
+    const u=await unpack(b,log);gz=u.gz;
+    D=parseSoft(new TextDecoder().decode(u.raw),log);
     if(!JSON.rawJSON)alert('Browser lama: ID angka besar bisa rusak. Pakai Chrome terbaru.');
     fname=file.name.replace(/\.txt$/,'').replace(/\.imlsave$/,'')+'_edit.imlsave';
-    fin=P(D.meta.iml_finance_v1||'{}');coach=P(D.meta.iml_coach_v1||'{}');growth=P(D.meta.iml_growth_v1||'{"pot":{}}');
-    growth.pot=growth.pot||{};
+    if(!D.tables||!D.tables.gameplayers)throw new Error('struktur save tidak dikenali (tabel gameplayers tidak ada)');
+    D.meta=D.meta||{};
+    fin=PS(D.meta.iml_finance_v1||'{}',{});coach=PS(D.meta.iml_coach_v1||'{}',{});growth=PS(D.meta.iml_growth_v1||'{"pot":{}}',{pot:{}});
+    growth.pot=growth.pot||{};floatsToNum(fin);floatsToNum(coach);floatsToNum(growth);
     try{const sv=P(D.meta.iml_names_v1||'{}');if(sv.nm)Object.keys(sv.nm).forEach(k=>{if(!NM[k])NM[k]=sv.nm[k]});if(sv.ph)Object.keys(sv.ph).forEach(k=>{if(!PH[k])PH[k]=sv.ph[k]});saveNM();savePH()}catch(e){}
     try{const so=P(D.meta.iml_origin_v1||'{}');[['nat',NAT],['club',CLB]].forEach(([t,M])=>{if(so[t])Object.keys(so[t]).forEach(k=>{if(!M[k])M[k]=so[t][k]})});saveOR()}catch(e){}
     fN='';fC='';
-    players=D.tables.gameplayers.rows.map(r=>({r,p:P(r[2])}));sq=P(D.tables.squads.rows[0][1]);players.forEach(x=>base.set(x.p,snap(x.p)));
-    pi=0;$('st').textContent='Dimuat: '+(D.summary&&D.summary.team_name||'')+' · musim '+(D.schema)+' · '+players.length+' pemain';
+    players=[];badRows=[];
+    D.tables.gameplayers.rows.forEach(r=>{const p=PR(r[2]);if(p&&p.gameplayer_id){floatsToNum(p,['additional_position']);players.push({r,p})}else badRows.push(r)});
+    sq=null;sqIdx=0;((D.tables.squads&&D.tables.squads.rows)||[]).some((r,i)=>{const q=PR(r[1]);if(q&&q.squad_data){sq=q;sqIdx=i;return true}return false});
+    if(!sq)throw new Error('data skuad (squad_data) tidak ditemukan');
+    if(!players.length)throw new Error('tidak ada pemain yang bisa dibaca');
+    players.forEach(x=>base.set(x.p,snap(x.p)));
+    pi=0;$('st').textContent='Dimuat: '+sv0(D.summary&&D.summary.team_name||'')+(D.summary&&D.summary.date?' · '+sv0(D.summary.date):'')+' · musim '+sv0(D.schema)+' · '+players.length+' pemain'+(badRows.length?' · '+badRows.length+' baris tidak terbaca (dibiarkan apa adanya)':'');
     draw();
-  }catch(err){$('st').textContent='Gagal baca: '+err.message}
+  }catch(err){
+    $('st').textContent='Gagal baca: '+err.message.slice(0,120);
+    const hex=b?Array.from(b.slice(0,16)).map(x=>x.toString(16).padStart(2,'0')).join(' '):'-';
+    showDiag('File: '+file.name+'\nUkuran: '+file.size+' byte\n16 byte pertama: '+hex+'\nProses: '+log.join(' → ')+'\nError: '+(err.name||'')+': '+err.message+'\nStack: '+String(err.stack||'').split('\n').slice(0,6).join(' | ')+'\nBrowser: '+navigator.userAgent);
+  }
 };
 async function buildOut(plain){
   D.meta.iml_finance_v1=JSON.stringify(fin);D.meta.iml_coach_v1=JSON.stringify(coach);D.meta.iml_growth_v1=JSON.stringify(growth);
   {const ids=new Set(players.map(x=>pid(x.p))),nm={},ph={};ids.forEach(i=>{if(NM[i])nm[i]=NM[i];if(PH[i]&&!/^data:/.test(PH[i]))ph[i]=PH[i]});D.meta.iml_names_v1=JSON.stringify({nm,ph});const nat={},club={};ids.forEach(i=>{if(NAT[i])nat[i]=NAT[i];if(CLB[i])club[i]=CLB[i]});D.meta.iml_origin_v1=JSON.stringify({nat,club})}
-  players.forEach(x=>x.r[2]=JSON.stringify(x.p));D.tables.gameplayers.rows=players.map(x=>x.r);D.tables.squads.rows[0][1]=JSON.stringify(sq);
+  players.forEach(x=>x.r[2]=JSON.stringify(x.p));D.tables.gameplayers.rows=players.map(x=>x.r).concat(badRows);D.tables.squads.rows[sqIdx][1]=JSON.stringify(sq);
   let out=new TextEncoder().encode(JSON.stringify(D));
   const zipped=gz&&!plain;
   if(zipped)out=await pipe(out,CompressionStream,'gzip');
