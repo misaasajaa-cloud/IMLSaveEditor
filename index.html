@@ -269,6 +269,8 @@ let NM={},PH={};try{NM=JSON.parse(localStorage.getItem('iml_nm')||'{}')}catch(e)
 const saveNM=()=>{try{localStorage.setItem('iml_nm',JSON.stringify(NM))}catch(e){}mirror()};
 let NAT={},CLB={},fN='',fC='';try{NAT=JSON.parse(localStorage.getItem('iml_nat')||'{}')}catch(e){}try{CLB=JSON.parse(localStorage.getItem('iml_club')||'{}')}catch(e){}
 const saveOR=()=>{try{localStorage.setItem('iml_nat',JSON.stringify(NAT));localStorage.setItem('iml_club',JSON.stringify(CLB))}catch(e){}mirror()};
+/* jembatan opsional ke kode Android (IMLNative.fetch) */
+let _cbN=0;const _cbs={};window.__imlCb=function(k,txt){const f=_cbs[k];if(f){delete _cbs[k];f(txt)}};
 /* ===== Cadangan nama berlapis: localStorage + IndexedDB + file teks ===== */
 let _mt=null,_rdy=false;
 function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('iml_backup',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
@@ -397,7 +399,13 @@ function picker(){
     if(!L.length){$('st').textContent='Semua pemain di save ini sudah bernama.';return}
     bp.disabled=true;let ok=0,fail=0,err=0,done=0,stop=false,good=-1,via='';
     const FX=[u=>u,u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
-    const fetchTxt=async u=>{const order=good>=0?[good].concat([0,1,2].filter(x=>x!==good)):[0,1,2];
+    const fetchTxt=async u=>{
+      const NB=(window.Android&&typeof Android.fetch==='function')?Android:((window.IMLNative&&typeof IMLNative.fetch==='function')?IMLNative:null);
+      if(NB){
+        const h=await new Promise(res=>{const k='r'+(++_cbN);_cbs[k]=res;try{NB.fetch(k,u)}catch(e){delete _cbs[k];return res(null)}setTimeout(()=>{if(_cbs[k]){delete _cbs[k];res(null)}},20000)});
+        if(h&&h.length>500){via='native';return h}
+      }
+      const order=good>=0?[good].concat([0,1,2].filter(x=>x!==good)):[0,1,2];
       for(const i of order){try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);const r=await fetch(FX[i](u),{signal:c.signal});clearTimeout(to);
         if(r.ok){const h=await r.text();if(h&&h.length>500){good=i;via=i?'perantara':'langsung';return h}}}catch(e){}}return null};
     const get=async id=>{
