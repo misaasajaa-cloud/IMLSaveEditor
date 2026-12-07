@@ -63,6 +63,7 @@ details.sec[open]{padding-bottom:12px}
 </div></details><div id="st">Pilih file .imlsave</div></div>
 <button id="fab" onclick="document.getElementById('sv').click()" title="Simpan / Unduh" style="position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:10;width:46px;height:46px;border-radius:50%;padding:0;font-size:20px;opacity:.92;box-shadow:0 4px 16px #000c">💾</button>
 <div class="tabs" id="tabs"></div><div id="main"></div>
+<script type="application/json" id="defnm">{"nm":{},"nat":{},"club":{}}</script>
 <script>
 window.onerror=(m)=>{const e=document.getElementById('st');if(e)e.textContent='Error: '+m};
 const $=id=>document.getElementById(id);
@@ -265,9 +266,23 @@ let BSTC={};try{BSTC=JSON.parse(localStorage.getItem('iml_bstn')||'{}')}catch(e)
 const bstName=id=>BSTC[id]||BSTN[id]||('ID '+id);
 const pk=q=>POS[posNum(q.parameters[0])]||'?';
 let NM={},PH={};try{NM=JSON.parse(localStorage.getItem('iml_nm')||'{}')}catch(e){}try{PH=JSON.parse(localStorage.getItem('iml_ph')||'{}')}catch(e){}
-const saveNM=()=>{try{localStorage.setItem('iml_nm',JSON.stringify(NM))}catch(e){}};
+const saveNM=()=>{try{localStorage.setItem('iml_nm',JSON.stringify(NM))}catch(e){}mirror()};
 let NAT={},CLB={},fN='',fC='';try{NAT=JSON.parse(localStorage.getItem('iml_nat')||'{}')}catch(e){}try{CLB=JSON.parse(localStorage.getItem('iml_club')||'{}')}catch(e){}
-const saveOR=()=>{try{localStorage.setItem('iml_nat',JSON.stringify(NAT));localStorage.setItem('iml_club',JSON.stringify(CLB))}catch(e){}};
+const saveOR=()=>{try{localStorage.setItem('iml_nat',JSON.stringify(NAT));localStorage.setItem('iml_club',JSON.stringify(CLB))}catch(e){}mirror()};
+/* ===== Cadangan nama berlapis: localStorage + IndexedDB + file teks ===== */
+let _mt=null,_rdy=false;
+function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('iml_backup',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}})}
+function idbSet(k,v){return idbOpen().then(db=>new Promise((res,rej)=>{const t=db.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})).catch(()=>{})}
+function idbGet(k){return idbOpen().then(db=>new Promise((res,rej)=>{const r=db.transaction('kv').objectStore('kv').get(k);r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})).catch(()=>null)}
+function mirror(){if(!_rdy)return;clearTimeout(_mt);_mt=setTimeout(()=>{if(!Object.keys(NM).length&&!Object.keys(NAT).length&&!Object.keys(CLB).length)return;idbSet('names',JSON.stringify({nm:NM,nat:NAT,club:CLB,ph:PH}))},300)}
+function mergeData(o,over){let n=0;[['nm',NM],['nat',NAT],['club',CLB],['ph',PH]].forEach(([k,M])=>{if(o&&o[k])Object.keys(o[k]).forEach(i=>{if(o[k][i]&&(over||!M[i])){M[i]=o[k][i];if(k==='nm')n++}})});saveNM();saveOR();try{localStorage.setItem('iml_ph',JSON.stringify(PH))}catch(e){}return n}
+async function restoreBackup(){try{try{mergeData(JSON.parse(document.getElementById('defnm').textContent),false)}catch(e){}}catch(e){}try{const s=await idbGet('names');if(s){const n=mergeData(JSON.parse(s),false);if(n&&players&&players.length)draw()}}catch(e){}finally{_rdy=true;mirror()}}
+function namesCsv(){const ks=[...new Set([...Object.keys(NM),...Object.keys(NAT),...Object.keys(CLB)])].filter(k=>/^\d+$/.test(k));const cl=v=>String(v||'').replace(/[,;\t\r\n]+/g,' ').trim();return ks.map(k=>[k,cl(NM[k]),cl(NAT[k]),cl(CLB[k])].join(',').replace(/,+$/,'')).join('\n')}
+function parseNames(txt){let n=0;txt=String(txt||'').trim();if(txt[0]==='{'){try{return mergeData(JSON.parse(txt),true)}catch(e){}}
+  txt.split(/\r?\n/).forEach(l=>{l=l.trim();let pt;if(/[,;\t]/.test(l))pt=l.split(/[,;\t]/).map(v=>v.trim());else{const m=l.match(/^(\d+)\s+(.+)$/);if(!m)return;pt=[m[1],m[2].trim()]}
+    const id=pt[0];if(!/^\d+$/.test(id))return;if(pt[1])NM[id]=pt[1];if(pt[2])NAT[id]=pt[2];if(pt[3])CLB[id]=pt[3];n++});
+  saveNM();saveOR();return n}
+function dlText(name,txt){try{const u=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return true}catch(e){return false}}
 const NEG={Indonesia:'ID',Malaysia:'MY',Thailand:'TH',Vietnam:'VN',Singapura:'SG',Filipina:'PH',Jepang:'JP','Korea Selatan':'KR',Tiongkok:'CN',Australia:'AU','Arab Saudi':'SA',Iran:'IR',Irak:'IQ',Qatar:'QA',Uzbekistan:'UZ',Yordania:'JO',
  Inggris:'🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}',Skotlandia:'🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}',Wales:'🏴\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}','Irlandia Utara':'GB',Irlandia:'IE',
  Spanyol:'ES',Prancis:'FR',Jerman:'DE',Italia:'IT',Portugal:'PT',Belanda:'NL',Belgia:'BE',Kroasia:'HR',Serbia:'RS',Swiss:'CH',Austria:'AT',Denmark:'DK',Swedia:'SE',Norwegia:'NO',Finlandia:'FI',Islandia:'IS',Polandia:'PL',Ceko:'CZ',Slovakia:'SK',Slovenia:'SI',Hungaria:'HU',Rumania:'RO',Turki:'TR',Ukraina:'UA',Rusia:'RU',Yunani:'GR',Georgia:'GE',Albania:'AL',Bosnia:'BA','Makedonia Utara':'MK',Kosovo:'XK',Montenegro:'ME',
@@ -365,7 +380,40 @@ function picker(){
   const be=document.createElement('button');be.textContent='Tampilkan daftar nama, negara & klub tersimpan';be.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';be.onclick=()=>{ta.value=players.map(x=>pid(x.p)).filter(k=>NM[k]||NAT[k]||CLB[k]).map(k=>[k,NM[k]||'',NAT[k]||'',CLB[k]||''].join(',').replace(/,+$/,'')).join('\n');ta.select();try{navigator.clipboard.writeText(ta.value)}catch(e){}};
   const ba=document.createElement('button');ba.textContent='🔎 Cari logo semua klub';ba.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';
   ba.onclick=async()=>{const L=[...new Set(players.map(x=>clubOf(x.p)).filter(Boolean))].filter(n=>!CLG[ck(n)]);let ok=0;for(let i=0;i<L.length;i++){$('st').textContent='Mencari logo '+(i+1)+'/'+L.length+': '+L[i];const u=await findLogo(L[i]);if(u){CLG[ck(L[i])]=u;ok++}}saveCLG();$('st').textContent='Logo ditemukan: '+ok+' dari '+L.length+' klub';draw()};
-  dt.append(ta,bb,be,ba);dt.className='sec';dt.querySelector('summary').style.padding='12px 0';
+  const stat=document.createElement('div');stat.style.cssText='margin-top:8px;font-size:13px;color:var(--mut)';
+  const miss=players.filter(x=>!NM[pid(x.p)]&&!findName(x.p,0)).length;
+  stat.textContent='Nama tersimpan: '+Object.keys(NM).length+' · belum bernama di save ini: '+miss+' dari '+players.length+' pemain';
+  if(miss>players.length/2)dt.open=true;
+  const bx=document.createElement('button');bx.textContent='💾 Ekspor cadangan nama (file + salin)';bx.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';
+  bx.onclick=()=>{const s=namesCsv();if(!s){$('st').textContent='Belum ada nama tersimpan untuk diekspor.';return}ta.value=s;ta.select();try{navigator.clipboard.writeText(s)}catch(e){}dlText('nama_pemain_backup.txt',s);$('st').textContent='Cadangan '+s.split('\n').length+' baris ada di kotak teks. Di APK unduhan sering tidak jalan: salin teks di kotak itu ke catatan/WhatsApp.'};
+  const bi=document.createElement('button');bi.textContent='📥 Impor cadangan nama (file .txt/.json)';bi.style.cssText='width:100%;margin-top:8px;background:#0a120e;color:var(--ac);border:1px solid var(--bd)';
+  const fi=document.createElement('input');fi.type='file';fi.accept='.txt,.csv,.json,text/plain,application/json';fi.style.display='none';
+  fi.onchange=async()=>{const f=fi.files&&fi.files[0];if(!f)return;try{const n=parseNames(await f.text());$('st').textContent='Nama diimpor: '+n+' baris';draw()}catch(e){alert('Gagal impor: '+e.message)}fi.value=''};
+  bi.onclick=()=>fi.click();
+  const bp=document.createElement('button');bp.textContent='🌐 Ambil nama dari pesdb.net (yang belum bernama)';bp.style.cssText='width:100%;margin-top:8px;background:var(--ac);color:#0a120e;font-weight:700';
+  bp.onclick=async()=>{
+    const L=players.map(x=>pid(x.p)).filter(id=>/^\d+$/.test(id)&&!NM[id]);
+    if(!L.length){$('st').textContent='Semua pemain di save ini sudah bernama.';return}
+    bp.disabled=true;let ok=0,fail=0,blocked=0,done=0,stop=false;
+    const get=async id=>{
+      for(const u of ['https://pesdb.net/efootball/players/x-'+id,'https://pesdb.net/efootball/players/'+id]){
+        try{const r=await fetch(u);if(!r.ok)continue;const h=await r.text();
+          if(h.indexOf(id)<0)continue;
+          const d=new DOMParser().parseFromString(h,'text/html'),n=(d.querySelector('h1')||{}).textContent;
+          if(!n||!n.trim())continue;
+          const na=d.querySelector('a[href*="nationality_id="]'),cl=d.querySelector('a[href*="team_id="]');
+          NM[id]=n.trim();if(na&&!NAT[id])NAT[id]=na.textContent.trim();if(cl&&!CLB[id])CLB[id]=cl.textContent.trim();return true
+        }catch(e){if(e instanceof TypeError)blocked++}
+      }return false};
+    const worker=async()=>{while(!stop&&L.length){const id=L.shift();const r=await get(id);done++;if(r)ok++;else fail++;
+      $('st').textContent='pesdb: '+ok+' nama didapat, '+fail+' gagal ('+done+' diproses)';
+      if(!ok&&blocked>=3){stop=true}}};
+    await Promise.all([worker(),worker(),worker()]);
+    saveNM();saveOR();bp.disabled=false;
+    if(stop)alert('pesdb.net tidak bisa diakses dari aplikasi ini (kemungkinan diblokir aturan CORS di WebView/browser).\n\nCara lain: buka pesdb.net/efootball di Chrome, catat nama untuk tiap ID, lalu tempel di kotak "ID,Nama,Negara,Klub" dan tekan Terapkan nama.');
+    else $('st').textContent='Selesai: '+ok+' nama didapat dari pesdb, '+fail+' tidak ketemu.';
+    draw()};
+  dt.append(stat,bp,ta,bb,be,bx,bi,fi,ba);dt.className='sec';dt.querySelector('summary').style.padding='12px 0';
   c.className='';c.append(d2,d1,dt);
   $('main').append(top);$('main').append(c);
   setTimeout(()=>{const o=lst.querySelector('.on');if(o)lst.scrollTop=o.offsetTop-lst.offsetTop-60},0);
@@ -726,7 +774,7 @@ function draw(){hero();
     fld(g,'Gaji/minggu (€ ribu)',p._iml_contract,'wage');fld(g,'Berakhir musim ke-',p._iml_contract,'until');
   }
 }
-draw();
+restoreBackup();draw();
 </script>
 <script>
 (function(){
